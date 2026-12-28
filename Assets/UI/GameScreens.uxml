@@ -130,10 +130,13 @@
 
     <ui:VisualElement name="itemMenu" class="panel item-menu hidden">
       <ui:Label name="itemMenuTitle" class="item-menu__title" />
+      <ui:VisualElement name="menuOptions" class="options" />
+      <ui:Button name="menuSwap" class="button item-menu__button" />
       <ui:Button name="menuMove" text="MOVE" class="button item-menu__button" />
       <ui:Button name="menuPickUp" text="PICK UP" class="button item-menu__button" />
       <ui:Button name="menuBuy" class="button item-menu__button" />
       <ui:Button name="menuSell" class="button item-menu__button" />
+      <ui:Button name="menuIndex" text="ITEM INDEX" class="button item-menu__button" />
     </ui:VisualElement>
 
     <ui:VisualElement class="bottom-bar" picking-mode="Ignore">

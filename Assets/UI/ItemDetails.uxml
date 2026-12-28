@@ -25,7 +25,10 @@
           <ui:VisualElement name="detailsStats" class="details__stats" />
         </ui:VisualElement>
       </ui:VisualElement>
-      <ui:Label name="detailsDescription" class="details__description" />
+      <ui:VisualElement class="details__box">
+        <ui:Label text="DESCRIPTION" class="shop__caption" />
+        <ui:Label name="detailsDescription" class="details__description" />
+      </ui:VisualElement>
       <ui:Button name="detailsAction" class="button details__action" />
     </ui:VisualElement>
     <ui:Label name="detailsMessage" class="message" />

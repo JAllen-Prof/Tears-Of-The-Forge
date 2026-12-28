@@ -11,10 +11,13 @@ public class Factory : MonoBehaviour
     [SerializeField] Transform player;
     [Tooltip("Used for a plain block when an item has no model yet.")]
     [SerializeField] Material fallbackMaterial;
+    [Tooltip("The bands of light that run along a belt while it is being placed.")]
+    [SerializeField] Material beltFlowMaterial;
 
     readonly Dictionary<Vector2Int, PlacedItem> occupied = new();
     readonly List<PlacedItem> items = new();
 
+    public Material BeltFlowMaterial => beltFlowMaterial;
     public Baseplate Baseplate => baseplate;
     public IReadOnlyList<PlacedItem> Items => items;
 
@@ -100,7 +103,7 @@ public class Factory : MonoBehaviour
                 count++;
             }
         });
-        UpdateWalls();
+        UpdateNeighbours();
         return count;
     }
 
@@ -124,8 +127,30 @@ public class Factory : MonoBehaviour
                 placed.transform.SetPositionAndRotation(pose.position, pose.rotation);
             }
         });
-        UpdateWalls();
+        UpdateNeighbours();
         return true;
+    }
+
+    /// Turns belts around, with everything that lies on them.
+    public void Reverse(IReadOnlyList<PlacedItem> belts)
+    {
+        PlayerData.Batch(() =>
+        {
+            foreach (PlacedItem belt in belts)
+            {
+                PlayerData.MovePlaced(belt.Record, belt.Record.Corner, (belt.Record.rotation + 2) % 4);
+                belt.transform.rotation = GetPose(belt.Cells, belt.Record.rotation).rotation;
+            }
+        });
+        UpdateNeighbours();
+    }
+
+    /// Changes a choice of a placed item, such as its colour, and saves it.
+    public void Change(PlacedItem placed, System.Action<PlacedRecord> change)
+    {
+        PlayerData.ChangePlaced(placed.Record, change);
+        placed.ApplyChoices();
+        UpdateNeighbours();
     }
 
     public void ReturnToInventory(IReadOnlyList<PlacedItem> returned)
@@ -138,7 +163,7 @@ public class Factory : MonoBehaviour
                 Remove(placed);
             }
         });
-        UpdateWalls();
+        UpdateNeighbours();
     }
 
     /// Returns false and changes nothing if it is the last one of an item the player must keep.
@@ -146,14 +171,24 @@ public class Factory : MonoBehaviour
     {
         if (!PlayerData.TrySellPlaced(placed.Record, placed.Item)) return false;
         Remove(placed);
-        UpdateWalls();
+        UpdateNeighbours();
         return true;
     }
 
     /// The item's model on its own, also used for the placement preview.
     public GameObject CreateModel(ItemDefinition item, Transform parent)
     {
-        if (item.Model != null) return Instantiate(item.Model, parent, false);
+        if (item.Model != null)
+        {
+            GameObject model = Instantiate(item.Model, parent, false);
+            foreach (MeshRenderer part in model.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (PlacedItem.IsSensor(part.name)) part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // Gates push to the right until the player chooses the left.
+                if (PlacedItem.IsSideLip(part.name) && parent.InverseTransformPoint(part.bounds.center).x < 0f) part.gameObject.SetActive(false);
+            }
+            return model;
+        }
 
         GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
         Destroy(block.GetComponent<Collider>());
@@ -187,16 +222,30 @@ public class Factory : MonoBehaviour
                 Spawn(item, record);
             }
         }
-        UpdateWalls();
+        UpdateNeighbours();
     }
 
     /// Walls stand along every belt that has them, except where another belt feeds in from that side.
-    void UpdateWalls()
+    /// A lip shows only where nothing stands next to it.
+    void UpdateNeighbours()
     {
         foreach (PlacedItem placed in items)
         {
             if (placed.HasWalls) placed.OpenWalls(IsFedFrom(placed, -1), IsFedFrom(placed, 1));
+            if (placed.Item.ConveyorSpeed == null) continue;
+            Transform t = placed.transform;
+            Vector2Int size = placed.Item.Footprint;
+            placed.ShowLips(IsFree(t, t.forward, size.y), IsFree(t, -t.right, size.x), IsFree(t, t.right, size.x));
         }
+    }
+
+    /// Whether nothing stands where a belt would lead: the two cells beyond the edge on that side. `size` is how
+    /// long the item is in that direction.
+    bool IsFree(Transform belt, Vector3 direction, int size)
+    {
+        Vector3 beyond = belt.position + direction * (size + 1) * 0.5f;
+        Vector3 across = Vector3.Cross(Vector3.up, direction) * 0.5f;
+        return !occupied.ContainsKey(GetCell(beyond + across)) && !occupied.ContainsKey(GetCell(beyond - across));
     }
 
     /// side is -1 for left and 1 for right.
@@ -208,7 +257,8 @@ public class Factory : MonoBehaviour
             Vector3 beside = belt.transform.TransformPoint(side * (size.x + 1) * 0.5f, 0f, i + 0.5f - size.y * 0.5f);
             if (!occupied.TryGetValue(GetCell(beside), out PlacedItem other) || other.Item.ConveyorSpeed == null) continue;
             Transform t = other.transform;
-            bool facesBelt = Vector3.Dot(t.forward, belt.transform.right * -side) > 0.9f;
+            Vector3 toBelt = belt.transform.right * -side;
+            bool facesBelt = Vector3.Dot(t.forward, toBelt) > 0.9f || (other.IsGate && Vector3.Dot(other.PushDirection, toBelt) > 0.9f);
             // The pillars beside an upgrader's belt feed nothing.
             if (facesBelt && Mathf.Abs(Vector3.Dot(beside - t.position, t.right)) <= OreFlow.BeltHalfWidth) return true;
         }

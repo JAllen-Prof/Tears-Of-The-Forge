@@ -61,7 +61,7 @@ public class ItemDetails
         content.AddToClassList(tierClass);
 
         icon.Image = item.Icon;
-        count.text = "x" + PlayerData.GetCount(item);
+        count.text = "x" + ItemText.Count(item);
         itemName.text = item.DisplayName;
         tier.text = ItemText.Tier(item.Tier);
         // The Shop leaves these three to the Index, but shows the speed of a conveyor below.

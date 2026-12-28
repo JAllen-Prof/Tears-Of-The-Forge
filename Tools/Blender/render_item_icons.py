@@ -22,10 +22,13 @@ def shade():
         bsdf.inputs["Base Color"].default_value = mat.diffuse_color
         bsdf.inputs["Metallic"].default_value = METAL.get(mat.name, 0)
         bsdf.inputs["Roughness"].default_value = .5
-        if "Glow" in mat.name:
+        if "Glow" in mat.name or "Beam" in mat.name:
             bsdf.inputs["Base Color"].default_value = (0, 0, 0, 1)
             bsdf.inputs["Emission Color"].default_value = mat.diffuse_color
             bsdf.inputs["Emission Strength"].default_value = 1.6
+        if "Beam" in mat.name:
+            bsdf.inputs["Alpha"].default_value = .4
+            mat.surface_render_method = "BLENDED"
 
 
 def light(rotation, colour, energy):

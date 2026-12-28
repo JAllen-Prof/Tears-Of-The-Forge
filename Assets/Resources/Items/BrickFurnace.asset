@@ -16,17 +16,25 @@ MonoBehaviour:
   displayName: Brick Furnace
   itemTag: 3
   tier: 1
-  description: A bed of embers walled in by uneven bricks, with a burning chimney
-    on each corner.
+  description: A small bed of embers between four burning brick chimneys, joined
+    by rough arches.
   icon: {fileID: 2800000, guid: 5255656c42f24784d9f4fb65d9300381, type: 3}
   model: {fileID: 919132149155446097, guid: dab8fc5dce8078f469cbc1269601956a, type: 3}
   placeholderStats: 1
   footprint: {x: 2, y: 2}
   hasConveyorSpeed: 0
   conveyorSpeed: 0
+  conveyorKind: 0
   oreValue: 5
   secondsPerOre: 2
   oreOutput: {x: 0, y: 1.2, z: 2}
+  oreBody: {fileID: 0}
+  oreStuds: {fileID: 0}
+  oreSparks: 0.6
+  oreTags: []
+  upgradeKind: 0
+  addedValue: 0
+  valueCap: 0
   valueMultiplier: 2
   useLimit: 1
   sellMultiplier: 1.5

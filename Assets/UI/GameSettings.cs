@@ -69,6 +69,8 @@ public static class GameSettings
     /// Whether holding Select and dragging selects many placed items, and places a row of new ones.
     public static GameSetting DragSelect { get; private set; }
     public static GameSetting DragPlace { get; private set; }
+    /// Whether every ore shows its value.
+    public static GameSetting OreValueText { get; private set; }
     /// How long a day and a night take together. DayNightCycle reads DayMinutes all the time.
     public static GameSetting DayLength { get; private set; }
     public static float DayMinutes => DayLengths[DayLength.Value];
@@ -94,11 +96,12 @@ public static class GameSettings
         MusicVolume = CreateVolume("musicVolume", "Music Volume", 7);
         EffectsVolume = CreateVolume("effectsVolume", "Sound Effects Volume", 8);
         Audio = new[] { MusicVolume, EffectsVolume };
-        MenuKeys = new GameSetting("menuKeys", "Movement Keys in Inventory and Shop", 0, "Move Cursor", "Walk");
+        MenuKeys = new GameSetting("menuKeys", "Movement Keys in Inventory and Shop", 1, "Move Cursor", "Walk");
         DragSelect = new GameSetting("dragSelect", "Drag to Select Many Items", 1, "Off", "On");
         DragPlace = new GameSetting("dragPlace", "Drag to Place a Row", 1, "Off", "On");
+        OreValueText = new GameSetting("oreValueText", "Show Value Above Ore", 1, "Off", "On");
         DayLength = new GameSetting("dayLength", "Day and Night Length", 2, "5 min", "10 min", "20 min", "40 min", "60 min");
-        Game = new[] { DragSelect, DragPlace, DayLength };
+        Game = new[] { DragSelect, DragPlace, OreValueText, DayLength };
         presetTargets = new[] { RenderScale, Shadows, AntiAliasing, Bloom };
 
         // Change a copy, so playing in the Editor never edits the project's own asset.

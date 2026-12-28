@@ -16,16 +16,25 @@ MonoBehaviour:
   displayName: Quick Conveyor
   itemTag: 0
   tier: 1
-  description: Dark iron walls capped with brass, and three ember arrows in a hurry.
+  description: Dark iron walls capped with brass, around steel treads and a glowing
+    ember lip.
   icon: {fileID: 2800000, guid: be340a6b8bbe7a0499aa2a6180f0c101, type: 3}
   model: {fileID: 919132149155446097, guid: fb16c0492e447394b989676dff02a68e, type: 3}
   placeholderStats: 1
   footprint: {x: 2, y: 2}
   hasConveyorSpeed: 1
   conveyorSpeed: 4
+  conveyorKind: 0
   oreValue: 5
   secondsPerOre: 2
   oreOutput: {x: 0, y: 1.2, z: 2}
+  oreBody: {fileID: 0}
+  oreStuds: {fileID: 0}
+  oreSparks: 0.6
+  oreTags: []
+  upgradeKind: 0
+  addedValue: 0
+  valueCap: 0
   valueMultiplier: 2
   useLimit: 1
   sellMultiplier: 1

@@ -28,7 +28,7 @@ public class SettingsPanel
         AddRow(root.Q("controlOptions"), GameSettings.MenuKeys);
         resetControls.clicked += () =>
         {
-            GameSettings.Change(GameSettings.MenuKeys, 0);
+            GameSettings.Change(GameSettings.MenuKeys, 1);
             Refresh();
         };
         game[0].AddToClassList("row--first");

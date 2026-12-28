@@ -30,6 +30,8 @@ public class GameScreens : MonoBehaviour
     IndexScreen index;
     bool holdInput;
     bool typing;
+    // Set while the Index was opened for one item, from somewhere the player wants to go back to.
+    Action goBack;
     readonly bool[] isOpen = new bool[3];
 
     public bool IsAnyOpen => isOpen[0] || isOpen[1] || isOpen[2];
@@ -63,8 +65,10 @@ public class GameScreens : MonoBehaviour
     void OnEnable()
     {
         root = GetComponent<UIDocument>().rootVisualElement;
-        inventory = new InventoryScreen(root.Q("inventoryScreen"), root.Q<ScrollView>("inventoryFilters"), () => PlaceRequested != null, RequestPlace);
-        shop = new ShopScreen(root.Q("shopScreen"), root.Q<ScrollView>("shopFilters"), baseplate, ShowInIndex);
+        inventory = new InventoryScreen(root.Q("inventoryScreen"), root.Q<ScrollView>("inventoryFilters"), () => PlaceRequested != null, RequestPlace,
+            item => ShowInIndex(item, Screen.Inventory));
+        shop = new ShopScreen(root.Q("shopScreen"), root.Q<ScrollView>("shopFilters"), baseplate,
+            item => ShowInIndex(item, Screen.Shop));
         inventory.Filters.Opened += () => shop.Filters.SetOpen(false);
         shop.Filters.Opened += () => inventory.Filters.SetOpen(false);
         index = new IndexScreen(root.Q("indexScreen"));
@@ -73,6 +77,7 @@ public class GameScreens : MonoBehaviour
             GetPanel(screen).Q<Button>("close").clicked += () => Close(screen);
         }
 
+        playerCamera.IsPointerOverMenu = () => Mouse.current != null && IsOverUI(Mouse.current.position.ReadValue());
         inventoryAction.Enable();
         shopAction.Enable();
         indexAction.Enable();
@@ -114,6 +119,7 @@ public class GameScreens : MonoBehaviour
     public void Open(Screen screen)
     {
         if (pauseMenu.IsPaused) return;
+        goBack = null;
         // The Index needs the whole screen.
         if (screen == Screen.Index)
         {
@@ -129,11 +135,13 @@ public class GameScreens : MonoBehaviour
         SelectIn(screen);
     }
 
-    /// Closes the filters if they are popped out, or else every screen. Returns false if nothing was open.
+    /// Closes the filters if they are popped out, or else every screen. The Index goes back to where it was
+    /// opened from. Returns false if nothing was open.
     public bool Close()
     {
         if (!IsAnyOpen) return false;
         if (inventory.Filters.Close() || shop.Filters.Close()) GameAudio.Play(Sound.Close);
+        else if (IsOpen(Screen.Index)) Close(Screen.Index);
         else CloseAll();
         return true;
     }
@@ -148,6 +156,13 @@ public class GameScreens : MonoBehaviour
     {
         SetOpen(screen, false);
         GameAudio.Play(Sound.Close);
+        Action back = goBack;
+        goBack = null;
+        if (back != null)
+        {
+            back();
+            return;
+        }
         // The keyboard and gamepad carry on in the one that is still open.
         if (IsOpen(Screen.Inventory)) SelectIn(Screen.Inventory);
         else if (IsOpen(Screen.Shop)) SelectIn(Screen.Shop);
@@ -193,12 +208,13 @@ public class GameScreens : MonoBehaviour
     });
 
     /// The world keeps running behind a screen, so only input stops. Beside the Inventory and Shop
-    /// the player can walk on, if chosen in the settings.
+    /// the player can look around and walk. The settings can give the movement keys to the menus instead.
     void UpdateInput()
     {
-        bool walk = GameSettings.MenuKeys.Value == 1 && IsAnyOpen && !IsOpen(Screen.Index) && !holdInput && !typing;
-        InputMode mode = walk ? InputMode.BesideMenu : IsAnyOpen || holdInput ? InputMode.Off : InputMode.On;
-        playerMovement.InputMode = mode;
+        bool beside = IsAnyOpen && !IsOpen(Screen.Index) && !holdInput && !typing;
+        bool walk = beside && GameSettings.MenuKeys.Value == 1;
+        InputMode mode = beside ? InputMode.BesideMenu : IsAnyOpen || holdInput ? InputMode.Off : InputMode.On;
+        playerMovement.InputMode = beside && !walk ? InputMode.Off : mode;
         playerCamera.InputMode = mode;
         SetLettersNavigate(!walk);
     }
@@ -235,10 +251,38 @@ public class GameScreens : MonoBehaviour
             + $"{GameControls.Name(GameControls.Shop)} to open the shop and buy your first machine.";
     }
 
-    void ShowInIndex(ItemDefinition item)
+    /// Whether something of the interface is at a position in pixels from the bottom left, like the mouse.
+    public bool IsOverUI(Vector2 position)
     {
+        position.y = UnityEngine.Screen.height - position.y;
+        return root.panel.Pick(RuntimePanelUtils.ScreenToPanel(root.panel, position)) != null;
+    }
+
+    /// Opens the Index on one item. onBack runs when the player closes it again, but not when they go on
+    /// to another screen.
+    public void ShowInIndex(ItemDefinition item, Action onBack)
+    {
+        if (pauseMenu.IsPaused) return;
         index.Preselect(item);
         Open(Screen.Index);
+        goBack = onBack;
+    }
+
+    /// Comes back to the same panels: the Inventory and Shop may both have been open.
+    void ShowInIndex(ItemDefinition item, Screen from)
+    {
+        Screen other = from == Screen.Shop ? Screen.Inventory : Screen.Shop;
+        bool both = IsOpen(other);
+        ShowInIndex(item, () =>
+        {
+            if (both)
+            {
+                SetOpen(other, true);
+                SelectIn(other);
+            }
+            SetOpen(from, true);
+            SelectIn(from);
+        });
     }
 
     void RequestPlace(ItemDefinition item)

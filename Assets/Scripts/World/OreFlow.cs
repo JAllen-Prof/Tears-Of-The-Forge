@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Pool;
 
-/// Runs the factory: mines drop ore, belts carry it, upgraders raise its value and processors sell it.
+/// Runs the factory: mines drop ore, belts carry it, upgraders raise its value when it touches their beam and
+/// processors sell it. Teleporters and gates notice it with a scan line.
 /// Ore is moved by code instead of physics, so large factories stay fast and nothing jams.
 /// It has momentum: BeltMotion decides how belts change its velocity. Ore that lands on the baseplate is lost.
 [RequireComponent(typeof(Factory))]
@@ -11,6 +12,7 @@ public class OreFlow : MonoBehaviour
     // Heights match Tools/Blender/item_shapes.py.
     const float BeltHeight = 0.21f;
     const float OreRadius = 0.17f;
+    const float OreHalfSize = 0.2f;
     const float WallHeight = 0.54f;
     public const float BeltHalfWidth = 1f;
     // How far ore can drift from the middle of a belt before its edge or wall stops it.
@@ -25,37 +27,47 @@ public class OreFlow : MonoBehaviour
     // Stops ore from circling forever in a loop of belts.
     const float MaxAge = 180f;
     const float RemoveBelowY = -25f;
+    // A longer frame is split up, or fast ore could cross a gate in one step and never be pushed.
+    const float MaxStepTime = 0.05f;
+
+    // However much ore there is, so sparks never cost much.
+    const float MaxSparksPerSecond = 60f;
+    // From the middle of the ore to its top.
+    const float SparkHeight = 0.23f;
+    // At each end of a teleporter.
+    const int TeleportSparks = 2;
 
     [SerializeField] GameObject oreModel;
-
-    class Ore
-    {
-        public Transform Transform;
-        public Vector3 Position;
-        public Vector3 Velocity;
-        public double Value;
-        public float Age;
-        public Vector3 StuckPosition;
-        public float StuckAge;
-        public readonly HashSet<PlacedItem> UpgradedBy = new();
-    }
+    [Tooltip("One particle system for the sparks of all ore.")]
+    [SerializeField] ParticleSystem sparks;
 
     readonly List<Ore> ores = new();
     ObjectPool<Ore> pool;
     Factory factory;
+    Material[] plainMaterials;
+    float sparksWanted;
+    readonly List<PlacedItem> receivers = new();
+    // Which receiver gets the next ore, for each colour of teleporters.
+    readonly int[] turns = new int[Channels.All.Count];
 
     public int Count => ores.Count;
+    public IReadOnlyList<Ore> Ores => ores;
 
     void Awake()
     {
         factory = GetComponent<Factory>();
+        plainMaterials = oreModel.GetComponentInChildren<MeshRenderer>().sharedMaterials;
         pool = new ObjectPool<Ore>(
-            () => new Ore { Transform = Instantiate(oreModel, transform).transform },
+            () =>
+            {
+                Transform model = Instantiate(oreModel, transform).transform;
+                return new Ore { Transform = model, Renderer = model.GetComponentInChildren<MeshRenderer>() };
+            },
             ore => ore.Transform.gameObject.SetActive(true),
             ore =>
             {
                 ore.Transform.gameObject.SetActive(false);
-                ore.UpgradedBy.Clear();
+                ore.Forget();
             });
     }
 
@@ -67,12 +79,17 @@ public class OreFlow : MonoBehaviour
     {
         RunMines();
         double earned = 0;
+        // Shares the sparks out when there is too much ore for all of them.
+        float sparkChance = Time.deltaTime * Mathf.Min(1f, MaxSparksPerSecond / Mathf.Max(1f, sparksWanted));
+        sparksWanted = 0f;
         for (int i = ores.Count - 1; i >= 0; i--)
         {
             Ore ore = ores[i];
-            if (Step(ore, Time.deltaTime, ref earned))
+            if (Advance(ore, Time.deltaTime, ref earned))
             {
                 ore.Transform.position = ore.Position;
+                sparksWanted += ore.Source.OreSparks;
+                if (Random.value < ore.Source.OreSparks * sparkChance) Spark(ore);
                 continue;
             }
             pool.Release(ore);
@@ -99,22 +116,126 @@ public class OreFlow : MonoBehaviour
         }
     }
 
+    void Spark(Ore ore)
+    {
+        var spark = new ParticleSystem.EmitParams
+        {
+            position = ore.Position + new Vector3(Random.Range(-0.18f, 0.18f), SparkHeight, Random.Range(-0.18f, 0.18f)),
+            velocity = ore.Velocity * 0.5f + new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(0.5f, 1f), Random.Range(-0.2f, 0.2f)),
+            startColor = ore.Look.SparkColor,
+        };
+        sparks.Emit(spark, 1);
+    }
+
     void Drop(PlacedItem mine)
     {
         Ore ore = pool.Get();
         ore.Position = mine.transform.TransformPoint(mine.Item.OreOutput);
         ore.Velocity = Vector3.zero;
         ore.Value = mine.Item.OreValue;
-        ore.Age = 0f;
+        ore.Source = mine.Item;
+        ore.Tags.UnionWith(mine.Item.OreTags);
+        OreLook look = OreLook.Of(mine.Item, plainMaterials);
+        if (ore.Look != look) ore.Renderer.sharedMaterials = look.Materials;
+        ore.Look = look;
         ore.StuckPosition = ore.Position;
-        ore.StuckAge = 0f;
         ore.Transform.SetPositionAndRotation(ore.Position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         ores.Add(ore);
         GameAudio.PlayAt(Sound.OreDrop, ore.Position);
     }
 
-    /// Moves one ore. Returns false when it is gone: sold, stuck, on the baseplate, or fallen off the world.
+    bool Advance(Ore ore, float deltaTime, ref double earned)
+    {
+        int steps = Mathf.Max(1, Mathf.CeilToInt(deltaTime / MaxStepTime));
+        for (int i = 0; i < steps; i++)
+        {
+            if (!Step(ore, deltaTime / steps, ref earned)) return false;
+        }
+        return true;
+    }
+
+    /// Moves one ore and lets machines notice it. Returns false when it is gone.
     bool Step(Ore ore, float deltaTime, ref double earned)
+    {
+        Vector3 from = ore.Position;
+        if (!Move(ore, deltaTime, ref earned)) return false;
+        PlacedItem left = factory.GetItemAt(from), entered = factory.GetItemAt(ore.Position);
+        if (ore.Touching != null && ore.Touching != left && ore.Touching != entered) ore.Touching = null;
+        Notice(ore, left, from);
+        if (entered != left) Notice(ore, entered, from);
+        return true;
+    }
+
+    /// Runs a machine once when ore starts to touch its beam or scan line.
+    void Notice(Ore ore, PlacedItem machine, Vector3 from)
+    {
+        if (machine == null) return;
+        if (!machine.IsSensed(from, ore.Position, OreHalfSize))
+        {
+            if (ore.Touching == machine) ore.Touching = null;
+            return;
+        }
+        if (ore.Touching == machine) return;
+        ore.Touching = machine;
+        if (machine.Item.Tag == ItemTag.Upgrader)
+        {
+            Upgrade(ore, machine);
+            return;
+        }
+        switch (machine.Item.ConveyorKind)
+        {
+            case ConveyorKind.Sender:
+                Teleport(ore, machine);
+                break;
+            case ConveyorKind.CountGate:
+                ore.Scans.TryGetValue(machine, out int scans);
+                ore.Scans[machine] = ++scans;
+                if (scans % machine.Record.Every == 0) ore.PushedBy = machine;
+                break;
+            case ConveyorKind.SortingGate:
+                PlacedRecord wanted = machine.Record;
+                if (ore.Value >= wanted.MinValue || ore.Tags.Contains(wanted.tag ?? "")) ore.PushedBy = machine;
+                break;
+        }
+    }
+
+    /// To the receivers of the same colour in turn. Without one, the sender is just a belt and the ore rides on.
+    void Teleport(Ore ore, PlacedItem sender)
+    {
+        int channel = sender.Record.Channel;
+        receivers.Clear();
+        foreach (PlacedItem placed in factory.Items)
+        {
+            if (placed.Item.ConveyorKind == ConveyorKind.Receiver && placed.Record.Channel == channel && placed.isActiveAndEnabled) receivers.Add(placed);
+        }
+        if (receivers.Count == 0) return;
+        Transform exit = receivers[turns[channel]++ % receivers.Count].transform;
+        for (int i = 0; i < TeleportSparks; i++) Spark(ore);
+        ore.Position = new Vector3(exit.position.x, factory.transform.position.y + BeltHeight + OreRadius, exit.position.z);
+        ore.Velocity = exit.forward * ore.Velocity.magnitude;
+        ore.Touching = ore.PushedBy = null;
+        for (int i = 0; i < TeleportSparks; i++) Spark(ore);
+    }
+
+    static void Upgrade(Ore ore, PlacedItem upgrader)
+    {
+        ItemDefinition item = upgrader.Item;
+        if (item.UpgradeKind == UpgradeKind.Stepped)
+        {
+            // The cap is the limit, so every pass counts.
+            if (ore.Value < item.ValueCap) ore.Value = System.Math.Min(item.ValueCap, ore.Value + item.AddedValue);
+        }
+        else if (CanUpgrade(ore, upgrader))
+        {
+            ore.UpgradedBy.Add(upgrader);
+            if (item.UpgradeKind == UpgradeKind.Additive) ore.Value += item.AddedValue;
+            else ore.Value *= item.ValueMultiplier;
+        }
+        ore.Tags.UnionWith(item.OreTags);
+    }
+
+    /// Returns false when it is gone: sold, stuck, on the baseplate, or fallen off the world.
+    bool Move(Ore ore, float deltaTime, ref double earned)
     {
         ore.Age += deltaTime;
         if (ore.Age > MaxAge || ore.Position.y < RemoveBelowY || IsStuck(ore, deltaTime)) return false;
@@ -169,10 +290,12 @@ public class OreFlow : MonoBehaviour
     bool MoveOnBelt(Ore ore, PlacedItem belt, float deltaTime)
     {
         Transform t = belt.transform;
-        ore.Velocity = BeltMotion.OnBelt(ore.Velocity, t, belt.Item.ConveyorSpeed ?? 0f, deltaTime);
+        if (ore.PushedBy != belt) ore.PushedBy = null;
+        bool isPushed = ore.PushedBy != null;
+        ore.Velocity = BeltMotion.OnBelt(ore.Velocity, isPushed ? belt.PushDirection : t.forward, belt.Item.ConveyorSpeed ?? 0f, deltaTime);
         float side = Vector3.Dot(ore.Position - t.position, t.right);
         float sideways = Vector3.Dot(ore.Velocity, t.right);
-        if (Mathf.Abs(side) >= BeltRim && side * sideways > 0f) ore.Velocity -= t.right * sideways;
+        if (!isPushed && Mathf.Abs(side) >= BeltRim && side * sideways > 0f) ore.Velocity -= t.right * sideways;
         Vector3 next = ore.Position + ore.Velocity * deltaTime;
 
         // Wait at the edge of anything ore can't pass through.
@@ -183,12 +306,6 @@ public class OreFlow : MonoBehaviour
             return true;
         }
         ore.Position = next;
-
-        bool passedMiddle = Vector3.Dot(ore.Position - t.position, t.forward) >= 0f;
-        if (belt.Item.Tag == ItemTag.Upgrader && passedMiddle && CanUpgrade(ore, belt) && ore.UpgradedBy.Add(belt))
-        {
-            ore.Value *= belt.Item.ValueMultiplier;
-        }
         return true;
     }
 
@@ -235,5 +352,6 @@ public class OreFlow : MonoBehaviour
     {
         foreach (Ore ore in ores) pool.Release(ore);
         ores.Clear();
+        sparks.Clear();
     }
 }

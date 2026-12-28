@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f6502ba1e358334490d76ffeb62dba6, type: 3}
+  m_Name: GraftArch
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: graft_arch
+  displayName: Graft Arch
+  itemTag: 2
+  tier: 3
+  description: Two leaning stone trunks bound together by a thorny crown with one
+    bright bud.
+  icon: {fileID: 2800000, guid: 750f6c260e77cc94eb72ab34c4f1e56c, type: 3}
+  model: {fileID: 919132149155446097, guid: 628216cbf8b0a3e41862e01ace8ce46d, type: 3}
+  placeholderStats: 1
+  footprint: {x: 6, y: 6}
+  hasConveyorSpeed: 1
+  conveyorSpeed: 6
+  conveyorKind: 0
+  oreValue: 5
+  secondsPerOre: 2
+  oreOutput: {x: 0, y: 1.2, z: 2}
+  oreBody: {fileID: 0}
+  oreStuds: {fileID: 0}
+  oreSparks: 0.6
+  oreTags: []
+  upgradeKind: 1
+  addedValue: 8
+  valueCap: 0
+  valueMultiplier: 2
+  useLimit: 2
+  sellMultiplier: 1
+  alwaysOwned: 0
+  soldInShop: 1
+  shopPrice: 30000000

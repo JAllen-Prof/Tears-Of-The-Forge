@@ -52,6 +52,9 @@ public class FactoryControls : MonoBehaviour
     // The click that brings the window back should not place or select anything.
     bool ignoreSelect;
     float focusedAt;
+    // Where the menu was opened, and the item to open it for again after a visit to the Index.
+    Vector2 menuPosition;
+    PlacedItem returnTo;
 
     public bool IsPlacing => placer.IsActive;
     public bool IsMenuOpen => menu.IsOpen;
@@ -70,6 +73,8 @@ public class FactoryControls : MonoBehaviour
             (actions.FindAction("Player/MenuPickUp", true), PickUpTarget),
             (actions.FindAction("Player/MenuBuyMore", true), BuyMore),
             (actions.FindAction("Player/MenuSell", true), SellTarget),
+            (actions.FindAction("Player/MenuIndex", true), ShowTargetInIndex),
+            (actions.FindAction("Player/MenuSwap", true), SwapTargets),
         };
     }
 
@@ -80,7 +85,7 @@ public class FactoryControls : MonoBehaviour
         notice = root.Q<Label>("notice");
         noticeTimer = notice.schedule.Execute(() => UIMotion.SetShown(notice, false));
         noticeTimer.Pause();
-        menu = new PlacedItemMenu(root, MoveTarget, PickUpTarget, BuyMore, SellTarget);
+        menu = new PlacedItemMenu(root, MoveTarget, PickUpTarget, BuyMore, SellTarget, ShowTargetInIndex, SwapTargets, ChangeTarget);
         placer = new ItemPlacer(factory, validMaterial, invalidMaterial);
         highlight = new HitboxHighlight(factory.transform, validMaterial, highlightMaterial);
         selection = new ItemSelection(factory, validMaterial);
@@ -141,6 +146,13 @@ public class FactoryControls : MonoBehaviour
             return;
         }
 
+        if (returnTo != null)
+        {
+            // From the next frame on, so the button that closed the Index doesn't also work this menu.
+            OpenMenu(new[] { returnTo }, menuPosition);
+            returnTo = null;
+            return;
+        }
         if (menu.IsOpen) UpdateMenu();
         else if (placer.IsActive) UpdatePlacing();
         else if (isSelecting) UpdateSelecting();
@@ -180,6 +192,7 @@ public class FactoryControls : MonoBehaviour
         CloseMenu();
         StopPlacing();
         highlight.Hide();
+        returnTo = null;
     }
 
     void StartPlacing(ItemDefinition item)
@@ -252,8 +265,8 @@ public class FactoryControls : MonoBehaviour
             + $"{GameControls.Name(GameControls.Cancel, usingGamepad)}  CANCEL";
         string title = item == null
             ? placer.Moving.Count == 1 ? placer.Moving[0].Item.DisplayName : $"{placer.Moving.Count} items"
-            : placer.IsRow ? $"{item.DisplayName}  {placer.FitCount} of {PlayerData.GetCount(item)}"
-            : $"{item.DisplayName}  x{PlayerData.GetCount(item)}";
+            : placer.IsRow ? $"{item.DisplayName}  {placer.FitCount} of {ItemText.Count(item)}"
+            : $"{item.DisplayName}  x{ItemText.Count(item)}";
         hint.text = $"{title}\n{placer.Problem ?? keys}";
         hint.EnableInClassList("message--error", placer.Problem != null);
     }
@@ -276,7 +289,7 @@ public class FactoryControls : MonoBehaviour
     {
         if (GameSettings.DragSelect.Value == 0 || cell == null)
         {
-            if (item != null) OpenMenu(new[] { item });
+            if (item != null) OpenMenuHere(new[] { item });
             return;
         }
         isSelecting = true;
@@ -318,8 +331,8 @@ public class FactoryControls : MonoBehaviour
         isSelecting = false;
         UIMotion.SetShown(hint, false);
         selection.HideArea();
-        if (!isDragging && pressedItem != null) OpenMenu(new[] { pressedItem });
-        else if (selection.Items.Count > 0) OpenMenu(new List<PlacedItem>(selection.Items));
+        if (!isDragging && pressedItem != null) OpenMenuHere(new[] { pressedItem });
+        else if (selection.Items.Count > 0) OpenMenuHere(new List<PlacedItem>(selection.Items));
     }
 
     void UpdateMenu()
@@ -346,13 +359,19 @@ public class FactoryControls : MonoBehaviour
         Press(clicked, cell);
     }
 
-    void OpenMenu(IReadOnlyList<PlacedItem> targets)
+    void OpenMenuHere(IReadOnlyList<PlacedItem> targets)
     {
+        OpenMenu(targets, PointerPosition());
+        GameAudio.Play(Sound.Open);
+    }
+
+    void OpenMenu(IReadOnlyList<PlacedItem> targets, Vector2 position)
+    {
+        menuPosition = position;
         if (targets.Count == 1) highlight.Show(targets[0], factory);
         screens.HoldInput = true;
         menu.ShowKeys(usingGamepad);
-        menu.Open(targets, PointerPosition());
-        GameAudio.Play(Sound.Open);
+        menu.Open(targets, position);
     }
 
     // Each choice can come from its button or its key. If both arrive together, the second finds the menu closed.
@@ -376,12 +395,12 @@ public class FactoryControls : MonoBehaviour
         ItemDefinition item = targets[0].Item;
         Notify(targets.Count > 1
             ? $"{targets.Count} items are back in your inventory."
-            : $"{item.DisplayName} is back in your inventory. You own {PlayerData.GetCount(item)}.");
+            : $"{item.DisplayName} is back in your inventory. You own {ItemText.Count(item)}.");
     }
 
     void SellTarget()
     {
-        if (menu.Target == null) return;
+        if (menu.Target == null || PlayerData.IsCreative) return;
         PlacedItem target = menu.Target;
         if (!factory.TrySell(target))
         {
@@ -393,9 +412,32 @@ public class FactoryControls : MonoBehaviour
         Notify($"Sold {target.Item.DisplayName} for {ItemText.Money(PlayerData.GetSellPrice(target.Item))}.");
     }
 
-    void BuyMore()
+    /// The menu stays open, so the player sees the belt turn and can swap it back.
+    void SwapTargets()
+    {
+        if (!menu.IsOpen || !menu.CanSwap) return;
+        factory.Reverse(menu.Targets);
+        GameAudio.Play(Sound.Rotate);
+    }
+
+    void ChangeTarget(PlacedItem target, System.Action<PlacedRecord> change)
+    {
+        factory.Change(target, change);
+        GameAudio.Play(Sound.Rotate);
+    }
+
+    /// Does nothing for many selected items, because none of them is the main one.
+    void ShowTargetInIndex()
     {
         if (menu.Target == null) return;
+        PlacedItem target = menu.Target;
+        CloseMenu();
+        screens.ShowInIndex(target.Item, () => returnTo = target);
+    }
+
+    void BuyMore()
+    {
+        if (menu.Target == null || PlayerData.IsCreative) return;
         ItemDefinition item = menu.Target.Item;
         if (!item.SoldInShop) return;
         if (!PlayerData.TryBuy(item))
@@ -485,11 +527,5 @@ public class FactoryControls : MonoBehaviour
         ? new Vector2(UnityEngine.Screen.width * 0.5f, UnityEngine.Screen.height * 0.5f)
         : Mouse.current.position.ReadValue();
 
-    bool IsPointerOverUI()
-    {
-        if (usingGamepad) return false;
-        Vector2 position = PointerPosition();
-        position.y = UnityEngine.Screen.height - position.y;
-        return root.panel.Pick(RuntimePanelUtils.ScreenToPanel(root.panel, position)) != null;
-    }
+    bool IsPointerOverUI() => !usingGamepad && screens.IsOverUI(PointerPosition());
 }

@@ -77,7 +77,7 @@ public class IndexScreen
         }
         progress.text = $"{discovered} of {cards.Count} discovered";
         if (selected == null) return;
-        inInventory.text = PlayerData.GetCount(selected).ToString();
+        inInventory.text = ItemText.Count(selected);
         onBaseplate.text = PlayerData.GetPlacedCount(selected).ToString();
         status.text = PlayerData.IsDiscovered(selected) ? "DISCOVERED" : "NOT BOUGHT YET";
     }

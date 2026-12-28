@@ -87,7 +87,7 @@ public class PlayerMovement : MonoBehaviour
         if (controller.isGrounded)
         {
             carriedVelocity = belt != null
-                ? BeltMotion.OnBelt(carriedVelocity, belt.transform, belt.Item.ConveyorSpeed.Value, Time.deltaTime)
+                ? BeltMotion.OnBelt(carriedVelocity, belt.transform.forward, belt.Item.ConveyorSpeed.Value, Time.deltaTime)
                 : BeltMotion.OnFloor(carriedVelocity, Time.deltaTime);
             // A small downward push keeps the controller reporting grounded.
             // The gamepad button that closes a menu is also jump, so skip the frame it closed on.

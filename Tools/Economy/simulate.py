@@ -2,7 +2,8 @@
 Run after changing prices or stats: py Tools/Economy/simulate.py [easy|medium|hard]
 
 The pretend player always saves for the purchase that pays off soonest, needs ACTION seconds to buy and place
-something, and runs all ore through one line. Real players are slower: they build, look around and experiment.
+something, and runs all ore through one line: first stepped upgraders, then additive ones, then multipliers, because that
+pays most. Ore goes around a stepped upgrader until it reaches the cap, which one machine can do for all ore. Real players are slower: they build, look around and experiment.
 """
 import json
 import re
@@ -17,6 +18,7 @@ MINES_PER_TYPE = 8  # More than this is a hassle to connect.
 MODES = {"easy": 1, "medium": 1.25, "hard": 1.5}
 PLATES = [20000, 2e+06, 4e+08, 2e+10]  # Same as BaseplateUpgrades in the Forge scene.
 TAGS = ["Conveyor", "Mine", "Upgrader", "Processor", "Decoration"]
+MULTIPLIER, ADDITIVE, STEPPED = range(3)  # UpgradeKind in ItemDefinition.cs.
 
 
 def load():
@@ -26,14 +28,18 @@ def load():
         get = lambda key, default=0: float(m[1]) if (m := re.search(rf"^  {key}: (\S+)$", text, re.M)) else default
         items.append(dict(id=re.search(r"^  id: (\S+)", text, re.M)[1], tag=TAGS[int(get("itemTag"))], tier=int(get("tier")),
                           price=get("shopPrice"), value=get("oreValue"), every=get("secondsPerOre"),
-                          mult=get("valueMultiplier"), limit=int(get("useLimit", 1)), sell=get("sellMultiplier", 1)))
+                          mult=get("valueMultiplier"), limit=int(get("useLimit", 1)), kind=int(get("upgradeKind")),
+                          added=get("addedValue"), cap=get("valueCap"), sell=get("sellMultiplier", 1)))
     return items
 
 
 def income(items, owned):
-    ore = sum(owned[i["id"]] * i["value"] / i["every"] for i in items if i["tag"] == "Mine")
-    for i in items:
-        if i["tag"] == "Upgrader":
+    upgraders = [i for i in items if i["tag"] == "Upgrader" and owned[i["id"]]]
+    cap = max((i["cap"] for i in upgraders if i["kind"] == STEPPED), default=0)
+    added = sum(i["added"] * min(owned[i["id"]], i["limit"]) for i in upgraders if i["kind"] == ADDITIVE)
+    ore = sum(owned[i["id"]] * (max(i["value"], cap) + added) / i["every"] for i in items if i["tag"] == "Mine")
+    for i in upgraders:
+        if i["kind"] == MULTIPLIER:
             ore *= i["mult"] ** min(owned[i["id"]], i["limit"])
     return ore * max(i["sell"] for i in items if i["tag"] == "Processor" and owned[i["id"]])
 
@@ -42,7 +48,7 @@ def play(items, price_factor, report):
     owned = {i["id"]: 0 for i in items}
     owned["ore_mine"] = owned["small_furnace"] = 1
     money, time, plate, first = START, 0.0, 0, {}
-    limits = {"Mine": lambda i: MINES_PER_TYPE, "Upgrader": lambda i: i["limit"], "Processor": lambda i: 1}
+    limits = {"Mine": lambda i: MINES_PER_TYPE, "Upgrader": lambda i: 1 if i["kind"] == STEPPED else i["limit"], "Processor": lambda i: 1}
     while time < 100 * 3600:
         now = income(items, owned)
         best = None

@@ -2,8 +2,7 @@
 public enum InputMode
 {
     On,
-    /// The Inventory or Shop is open and the player chose to keep walking. The movement keys and dragging
-    /// to look work. The arrow keys, scroll wheel and gamepad belong to the menu.
+    /// The Inventory or Shop is open. The movement keys and dragging beside the panels to look work. The arrow keys, scroll wheel and gamepad belong to the menu.
     BesideMenu,
     Off,
 }

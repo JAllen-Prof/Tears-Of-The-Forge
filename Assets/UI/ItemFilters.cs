@@ -9,6 +9,7 @@ public enum ItemSort
     Name,
     Price,
     Amount,
+    Mpu,
 }
 
 /// The tab that pops out beside the Inventory or Shop: sort order, category and tier.
@@ -116,7 +117,10 @@ public class ItemFilters
         for (int i = 0; i < cards.Count; i++) order[cards[i]] = i;
         container.Sort((a, b) =>
         {
-            int result = Compare(((ItemCard)a).Item, ((ItemCard)b).Item);
+            ItemDefinition first = ((ItemCard)a).Item, second = ((ItemCard)b).Item;
+            // Items without a multiplier come last in both directions.
+            if (sort == ItemSort.Mpu && first.Mpu.HasValue != second.Mpu.HasValue) return first.Mpu.HasValue ? -1 : 1;
+            int result = Compare(first, second);
             if (reversed) result = -result;
             return result != 0 ? result : order[a].CompareTo(order[b]);
         });
@@ -128,6 +132,7 @@ public class ItemFilters
         ItemSort.Price => a.BasePrice.CompareTo(b.BasePrice),
         // Most first.
         ItemSort.Amount => PlayerData.GetCount(b).CompareTo(PlayerData.GetCount(a)),
+        ItemSort.Mpu => Nullable.Compare(b.Mpu, a.Mpu),
         _ => a.Tier.CompareTo(b.Tier),
     };
 

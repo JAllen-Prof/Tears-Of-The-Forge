@@ -20,6 +20,7 @@ public static class ItemColliders
     {
         foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
         {
+            if (PlacedItem.IsIntangible(filter.name)) continue;
             Mesh mesh = filter.sharedMesh;
             Matrix4x4 toItem = root.worldToLocalMatrix * filter.transform.localToWorldMatrix;
             if (Fits(mesh.bounds, toItem, footprint))

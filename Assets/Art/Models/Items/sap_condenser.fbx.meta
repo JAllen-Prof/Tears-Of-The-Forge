@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Beam_Verdant
+    second: {fileID: 2100000, guid: c0c39df84754b944a91987a22bf689a2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_DarkPlate
     second: {fileID: 2100000, guid: 19224340d1a3b764ca529e3cbd219bd6, type: 2}
   - first:

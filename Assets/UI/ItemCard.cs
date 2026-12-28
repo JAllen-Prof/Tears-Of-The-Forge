@@ -6,6 +6,8 @@ using UnityEngine.UIElements;
 public class ItemCard : Button
 {
     const float DoubleClickTime = 0.4f;
+    // A right-click that moves further is a drag, and does nothing here.
+    const float ClickTolerance = 8f;
 
     static ItemCard lastClicked;
     static float lastClickTime;
@@ -16,7 +18,7 @@ public class ItemCard : Button
 
     /// onConfirm runs when the card is confirmed with the keyboard or a gamepad.
     /// onDoubleClick runs on the second click only; the first one just selects.
-    public ItemCard(ItemDefinition item, Action<ItemDefinition> onSelect, Action onConfirm, Action onDoubleClick)
+    public ItemCard(ItemDefinition item, Action<ItemDefinition> onSelect, Action onConfirm, Action onDoubleClick, Action onRightClick = null)
     {
         Item = item;
         name = item.Id;
@@ -41,6 +43,22 @@ public class ItemCard : Button
             lastClicked = isSecond ? null : this;
             lastClickTime = Time.realtimeSinceStartup;
             if (isSecond) onDoubleClick();
+        });
+        if (onRightClick != null) ListenForRightClick(onRightClick);
+    }
+
+    void ListenForRightClick(Action onRightClick)
+    {
+        const int right = 1;
+        Vector2? pressedAt = null;
+        RegisterCallback<PointerDownEvent>(evt => pressedAt = evt.button == right ? evt.position : null);
+        RegisterCallback<PointerLeaveEvent>(_ => pressedAt = null);
+        RegisterCallback<PointerUpEvent>(evt =>
+        {
+            bool isClick = evt.button == right && pressedAt is Vector2 start
+                && ((Vector2)evt.position - start).sqrMagnitude <= ClickTolerance * ClickTolerance;
+            pressedAt = null;
+            if (isClick) onRightClick();
         });
     }
 

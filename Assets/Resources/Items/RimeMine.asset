@@ -27,6 +27,9 @@ MonoBehaviour:
   oreValue: 25
   secondsPerOre: 1.6
   oreOutput: {x: 0, y: 2.1, z: 3}
+  oreBody: {fileID: 2100000, guid: fa33648cf4374864c8bc7c0f461efe8d, type: 2}
+  oreStuds: {fileID: 2100000, guid: e81f962cf79f20245a7a2d8b06bd36f6, type: 2}
+  oreSparks: 0.6
   valueMultiplier: 2
   useLimit: 1
   sellMultiplier: 1
