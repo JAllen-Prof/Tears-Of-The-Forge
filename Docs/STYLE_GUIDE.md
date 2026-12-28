@@ -28,8 +28,12 @@ Blender material slots use the same names and are remapped to these on import.
 | `M_BuildGrid` | `#3B4252` | Buildable floor, thin faint line per cell. Must never compete with machines |
 | `M_Glow_Ember` | `#FF6A1F` | Emissive, tier 1 |
 | `M_Glow_Frost`, `M_Glow_Verdant`, `M_Glow_Arcane` | see below | Emissive, tiers 2 to 4 |
+| `M_Beam_Ember`, `_Frost`, `_Verdant`, `_Arcane` | glow colours, 42% | The see-through sheet of an upgrade beam. For nothing else |
+| `M_OreValue` | tier designs | The text above ore with its value |
+| `M_BeltFlow` | the item's glow | Bands of light that run along a belt while it is being placed. White where it doesn't fit |
 | `M_Preview_Valid` | `#E8EAF2` | See-through placement preview and outline: it fits, or it is selected |
 | `M_Highlight` | `#E8EAF2` | Faint sides of the box around the item under the cursor |
+| `M_Spark` | white, 2x | The sparks of ore. The particle's own colour makes them match the glow |
 | `M_Preview_Invalid` | `#FF8A80` | See-through placement preview: it doesn't fit |
 
 ### Glow colours
@@ -56,15 +60,31 @@ Teal `#2A8C8C`, magenta `#C23B8A`, orange `#E0742E`, purple `#6B3FA0`, deep blue
 - 1 Unity unit = 1 metre. The player is about 1.8 m tall.
 - **Build cell = 1 x 1 m.** Machine footprints are whole cells.
 - Make big forms heavy at the bottom: stack smaller blocks on larger ones, or lean wedges against them.
+- **Every upgrader has a beam, and ore is upgraded only when it touches the beam.** It is a see-through sheet in the tier colour, from
+  emitter to emitter across the whole belt, with a solid glowing bar on top (`upgrade_beam` in `shape_parts.py`). Keep it in sight:
+  a closed machine has it at its mouth. It has no collider and no shadow. Only upgraders have one.
+- **Gates and teleporters** notice ore with a flat glowing line on the belt (`scan_line`), so they never look like upgraders.
+  A lip on the side of a gate shows where it pushes to. Its sides stay open: posts stand at the back corners.
+- **Teleporters** glow in the colour the player chose (`Channels`), which is their function. A sender is a portal with horns that lean
+  inward, a receiver a ring on the belt between four upright horns.
 - Silhouettes: upgrader = arch over a conveyor; mine = stepped plinth, heavy tower, braced neck and a blunt head; processor = glowing pad.
-- **Belts are 2 m wide (2 cells)** with the surface at 0.21 m, on every conveyor and upgrader. A glowing arrow shows the direction.
+- **Belts are 2 m wide (2 cells)** with the surface at 0.21 m, on every conveyor and upgrader.
+- **A lip shows the direction, never an arrow** (`lip` in `shape_parts.py`, made by `belt`). It is a low ramp with a glowing edge at the
+  belt's exit, with a tongue that hangs over the end and slopes to the floor. It shows only where nothing stands next to it, so never between two machines. Nothing collides with it.
 - **Belts join without a gap.** They fill their cells to the edge, with square ends. The first conveyor is
   a flat slab without walls. Better conveyors have solid side walls that run on from one belt to the next. A wall opens by
   itself where another belt feeds in. In Blender, each wall is a separate object with a name starting with `wall`.
 - **Mines are symmetrical,** left and right, rubble included. `make_item_models.py` refuses to export one that isn't.
 - A glowing seam runs around a mine's plinth, in its tier colour: the ore it stands on.
 - A mine's nozzle reaches 1 m past its front edge, over the middle of a belt placed there.
-- A processor pad may glow on more of its surface than other machines, because the pad is the whole machine.
+- **Every processor sells on a pad of exactly 2 x 2 cells** in its middle (`sell_pad`), a glowing bed under a square grate. Nothing stands on it.
+  A bigger processor has a flat floor around it with a slatted chute from every side (`deck`), and its body stands in the corners.
+- A pad may glow on more of its surface than other parts.
+- **Ore is always the same solid 0.4 m cube** with sharp edges and four flat, square studs on each side, like a plain Roblox part.
+  Ores differ only by material, texture and sparks, never by shape. The body is a main material of the mine that made it, the
+  studs and sparks its glow colour. The two mines of a tier have different bodies.
+- **Value text:** every ore has its value floating above it, in the design of the tier of its mine (`OreValues`), with a dark outline.
+  It faces the camera, keeps its size on the screen and fades out between 28 and 36 m. It stands still, like the item grids.
 - World plants and rocks are faceted low-poly, and may be oversized.
 
 ### Building with parts
@@ -129,6 +149,7 @@ The game takes place on the workshop floor of a giant. `Tools/Blender/make_forge
 - Ore and the player swing around belt corners with their momentum. Nothing snaps to a new direction.
 - **Highlight:** the item under the cursor gets a light, see-through box around its cells, as high as the model (`HitboxHighlight`).
   Many selected items get outlines on the ground instead. Never show both kinds at once.
+- **While placing,** bands of light run along every belt toward its exit, one per metre, at about the speed of the belt.
 - Placed items drop a short way and stop hard, without bouncing.
 - Menus open with a 0.14 s slide and fade, and close at once. Buttons react instantly when pressed. Use `UIMotion`.
 - Glows may pulse gently. Sparks and embers rise and match the object's glow colour.
@@ -157,14 +178,16 @@ The game takes place on the workshop floor of a giant. `Tools/Blender/make_forge
 - **Tier** is progression (Ember to Crimson). **Tag** is what the item is: Conveyor, Mine, Upgrader, Processor, Decoration.
 - Something the player cannot afford is dimmed, with its price in soft red `#FF8A80`. Always say how much is missing.
 - **Descriptions** say what an item looks like: its shape, material and character, in one short sentence or two (up to about 90 characters).
-  They never say what it does. The numbers are stat lines, see `ItemText.Stats`: ore value and time per ore, multiplier and
-  limit per ore, or what a processor pays. The Shop, Inventory and Index all show them.
+  They never say what it does. The numbers are stat lines, see `ItemText.Stats`: ore value and time per ore, multiplier, limit
+  and MPU, "+$1" for an additive upgrader, "+$2 up to $15" for a stepped one, what a processor pays, or the use of a special conveyor. The Shop, Inventory and Index all show them.
+- **MPU** is the multiplier per unit: an upgrader's multiplier divided by the cells it covers. Only multipliers have one.
 - When a model changes, check that its description still fits.
 - A stat that does not apply shows as "—", never 0 or blank.
 - The mouse cursor is always visible. Never hide or lock it.
 - Never write a key name into text. Use `GameControls.Name`, because players can change their controls.
 - The menu beside a placed item is a small dark panel with an outline in the item's tier colour.
   For many selected items the outline is light, because they can be of different tiers.
+  An item's own choices stand above the buttons: colours as a row of swatches, the rest as rows with < and >.
 - Save slots have a list on the left and the selected slot on the right. Deleting always asks first.
 - Item icons are 256 px, transparent, seen from the front corner. Made by `Tools/Blender/render_item_icons.py`.
 
@@ -198,6 +221,7 @@ An item's design in the UI gets one more colour and one more layer of detail wit
 ## 9. Making a new model
 
 Items: add the shape to `Tools/Blender/item_shapes.py` (tier 1) or `tier_shapes.py` (higher tiers), with parts from `shape_parts.py`, then run `make_item_models.py` and `render_item_icons.py`.
+An upgrader needs one `upgrade_beam` and a place in `UPGRADERS`, or the export stops.
 Set the environment variable `ONLY` to item names to skip the rest. A mine's `oreOutput` must match its nozzle.
 Turn on Read/Write for the imported model, because placed items build their collider from it.
 

@@ -3,12 +3,17 @@ Run: py Tools/UI/make_tier_textures.py
 
 Fill_<Tier>.png: banners, tags and picture frames. Arcane and Crimson repeat sideways without a seam, because they flow.
 Back_<Tier>.png: the dark backdrop behind an item's picture.
+OreText.png and OreText.json: the letters of the values above ore, and below them one strip per tier with its design.
+The letters are Inter, the font of the interface, which comes with Unity: give the path of Inter-SemiBold.ttf if yours is elsewhere.
 Ember is a flat colour, so it has no textures. The colours are listed in Docs/STYLE_GUIDE.md.
 """
 from pathlib import Path
 
+import json
+import sys
+
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parents[2] / "Assets/UI/Tiers"
 W, H = 512, 128
@@ -108,6 +113,34 @@ def make_backs():
     save("Back_Crimson", sparks(image, 26, 2.4, "#FFE08A", 12))
 
 
+def make_ore_text(font_path):
+    """Letters in cells of 64 x 80 pixels: brightness is the letter, alpha is the letter with its outline.
+    The layout is also in Assets/Scripts/World/OreValues.cs."""
+    letters, width, height, scale = "$0123456789.KMBTQdnSxpOcNoD∞", 64, 80, 4
+    font = ImageFont.truetype(font_path, 52 * scale)
+    fill = Image.new("L", (512 * scale, 512 * scale))
+    outline = fill.copy()
+    widths = []
+    for i, letter in enumerate(letters):
+        at = ((i % 8 + .5) * width * scale, (i // 8 * height + 59) * scale)
+        ImageDraw.Draw(fill).text(at, letter, font=font, fill=255, anchor="ms")
+        ImageDraw.Draw(outline).text(at, letter, font=font, fill=255, anchor="ms", stroke_width=6 * scale, stroke_fill=255)
+        widths.append(round((font.getlength(letter) / scale + 1) / height, 4))
+    fill, outline = (np.array(i.resize((512, 512), Image.BOX), float) / 255 for i in (fill, outline))
+    # The game reads colours as sRGB. This makes the edges of the letters come out as they are here.
+    shown = np.where(fill <= .0031308, fill * 12.92, 1.055 * np.maximum(fill, 1e-6) ** (1 / 2.4) - .055)
+    image = np.dstack([shown, shown, shown, outline])
+    for i, tier in enumerate(["Ember", "Frost", "Verdant", "Arcane", "Crimson"]):
+        top = 360 + i * 28
+        strip = np.tile(rgb("#FF6A1F"), (28, 512, 1)) if tier == "Ember" else np.array(
+            Image.open(OUT / f"Fill_{tier}.png").convert("RGB").resize((512, 28), Image.BOX), float) / 255
+        image[top:top + 28, :, :3], image[top:top + 28, :, 3] = strip, 1
+    Image.fromarray((image * 255).round().astype(np.uint8), "RGBA").save(OUT / "OreText.png")
+    (OUT / "OreText.json").write_text(json.dumps({"characters": letters, "widths": widths}, ensure_ascii=False), encoding="utf8")
+
+
+FONT = "C:/Program Files/Unity/Hub/Editor/6000.4.3f1/Editor/Data/Resources/Fonts/Inter-SemiBold.ttf"
 OUT.mkdir(parents=True, exist_ok=True)
 make_fills()
 make_backs()
+make_ore_text(sys.argv[1] if len(sys.argv) > 1 else FONT)

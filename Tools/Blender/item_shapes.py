@@ -1,23 +1,20 @@
 """The shape of every item, shared by its world model and its icon. Front = -Y.
 Tier 1 is here, the higher tiers are in tier_shapes.py. Add a function for a new item and list it in ITEMS.
-Mines go in MINES too: they must be symmetrical. The parts come from shape_parts.py.
+Mines go in MINES too: they must be symmetrical. Upgraders go in UPGRADERS too: they must have an upgrade_beam. The parts come from shape_parts.py.
 Belts are 2 m wide with their surface at 0.21 m, which Assets/Scripts/World/OreFlow.cs relies on."""
 from forge_style import block
-from shape_parts import (DARK, STEEL, BRASS, STONE, GLOW, DOWN, wedge, corner, cylinder, shard, both, all_four, hip,
-                         belt, side_walls, chevron)
+from shape_parts import (DARK, STEEL, BRASS, STONE, GLOW, DOWN, wedge, corner, cylinder, shard, both, all_four, walls, hip, stud_cube,
+                         belt, side_walls, upgrade_beam, sell_pad)
 import tier_shapes
 
 
 def ember_conveyor():
     belt()
-    chevron(-.05)
 
 
 def quick_conveyor():
     belt(1.6)
     side_walls()
-    for y in (-.6, 0, .6):
-        chevron(y, .85)
 
 
 def ore_mine():
@@ -49,21 +46,16 @@ def ore_mine():
 
 
 def small_furnace():
-    """A flat glowing pad with a dark rim, a grate and a corner wedge on each corner."""
-    block((1.94, 1.94, .15), (0, 0, .075), DARK)
-    block((1.64, 1.64, .04), (0, 0, .16), GLOW)
-    for s in (-1, 1):
-        block((2, .2, .22), (0, s * .9, .11), DARK)
-        block((.2, 1.6, .22), (s * .9, 0, .11), DARK)
-        block((.09, 1.6, .05), (s * .3, 0, .185), DARK)
-        block((1.6, .09, .05), (0, s * .3, .18), DARK)
-    all_four(corner((.4, .4, .13), (.78, .78, .285), STEEL))
+    """Only the pad: a glowing bed in a dark tray, with a steel claw on each corner."""
+    sell_pad(GLOW)
+    all_four(block((.42, .42, .3), (.78, .78, .15), DARK))
+    all_four(corner((.36, .36, .26), (.78, .78, .42), STEEL))
 
 
 def spark_arch():
     """A belt between two buttressed pillars, with jagged sparks under the lintel: 4 x 2 cells."""
     belt()
-    chevron(-.72, .7)
+    upgrade_beam(1)
     both(block((.98, 1.6, .3), (1.5, 0, .15), DARK))
     both(block((.7, 1, 1.26), (1.5, 0, .92), DARK))
     all_four(wedge((.5, .26, .8), (1.5, .62, .69), STONE, high="-y"))
@@ -78,11 +70,9 @@ def spark_arch():
 
 
 def ore():
-    """A jagged lump of ore, 0.4 m across and centred on its origin. Not an item, so it is not in ITEMS."""
-    block((.3, .26, .26), (0, 0, 0), STONE)
-    block((.26, .3, .22), (0, 0, 0), STONE, turn=(25, 20, 40))
-    block((.36, .1, .1), (0, 0, 0), GLOW, turn=(15, 25, 20))
-    block((.1, .36, .1), (0, 0, 0), GLOW, turn=(20, -15, 25))
+    """The one ore that every mine drops: a solid 0.4 m cube with four flat studs on each side. The game swaps
+    the two materials (OreLook.cs). Its origin is .17 above its base, the OreRadius in OreFlow.cs. Not an item."""
+    stud_cube(.4, .07, .07, .17, STONE, GLOW)
 
 
 def cinder_mine():
@@ -111,7 +101,7 @@ def cinder_mine():
 def hammer_gate():
     """A belt under a banded steel hammer: 4 x 2 cells."""
     belt()
-    chevron(-.72, .7)
+    upgrade_beam(1)
     both(block((.98, 1.4, .34), (1.5, 0, .17), DARK))
     both(block((.44, .6, 1.4), (1.42, 0, .99), STONE))
     both(wedge((.32, .5, .9), (1.78, 0, .78), STEEL, high="-x"))
@@ -126,7 +116,7 @@ def hammer_gate():
 def bellows_gate():
     """Two zigzag bellows that blow on the belt from both sides, under a low bar."""
     belt()
-    chevron(-.72, .7)
+    upgrade_beam(1)
     both(block((.98, 1.8, .3), (1.5, 0, .15), DARK))
     for s in (-1, 1):
         for i in range(3):
@@ -143,7 +133,7 @@ def bellows_gate():
 def coil_tunnel():
     """Three square coils in a row around the belt, fed by two canisters."""
     belt()
-    chevron(-.8, .6)
+    upgrade_beam(1, y=-.32)
     both(block((.98, 1.96, .26), (1.5, 0, .13), DARK))
     for y in (-.64, 0, .64):
         both(block((.4, .4, 1.3), (1.32, y, .9), DARK))
@@ -156,22 +146,42 @@ def coil_tunnel():
 
 
 def brick_furnace():
-    """A glowing pad walled in by uneven bricks, with a burning brick chimney on each corner."""
-    block((1.92, 1.92, .15), (0, 0, .075), DARK)
-    block((1.66, 1.66, .04), (0, 0, .16), GLOW)
+    """The pad between four stacked brick chimneys, joined by low brick arches over the ways in."""
+    sell_pad(GLOW, STONE)
+    for k in range(5):
+        width = .38 if k % 2 else .43
+        all_four(block((width, width, .23), (.775, .775, .125 + k * .235), STONE))
+    all_four(block((.32, .32, 1.1), (.775, .775, .6), DARK))
+    all_four(block((.47, .47, .12), (.76, .76, 1.25), STEEL))
+    all_four(shard(.25, .42, (.75, .75, 1.29), GLOW, lean=(.04, .02)), shard(.14, .22, (.87, .86, 1.29), GLOW))
     for s in (-1, 1):
-        block((.08, 1.6, .05), (s * .28, 0, .18), DARK)
-        # The rim is low enough for ore to roll over.
-        for i, (tall, out) in enumerate(((.21, 0), (.195, .015), (.21, .01), (.193, 0))):
-            at = s * (-.42 + i * .28)
-            block((.265, .19, tall), (at, s * (.9 - out), tall / 2), STONE)
-            block((.19, .265, tall), (s * (.9 - out), -at, tall / 2), STONE)
-    for k in range(4):
-        width = .37 if k % 2 else .42
-        all_four(block((width, width, .19), (.77, .77, .1 + k * .195), STONE))
-    all_four(block((.3, .3, .8), (.77, .77, .41), DARK))
-    all_four(block((.44, .44, .1), (.77, .77, .83), DARK))
-    all_four(shard(.24, .3, (.75, .75, .86), GLOW, lean=(.04, .02)), shard(.13, .17, (.88, .85, .86), GLOW))
+        for k in range(3):
+            block((.36, .24, .2), (-.38 + k * .38, s * .78, 1.03 + (.05 if k == 1 else 0)), STONE)
+            block((.24, .36, .2), (s * .78, -.38 + k * .38, 1.03 + (.05 if k == 1 else 0)), STONE)
+
+
+def rivet_gate():
+    """Two stubby piston towers that drive glowing rivets down beside the beam."""
+    belt()
+    upgrade_beam(1)
+    both(block((.98, 1.7, .32), (1.5, 0, .16), DARK))
+    both(block((.7, .8, 1), (1.52, 0, .8), STONE))
+    both(block((.76, .86, .12), (1.52, 0, 1.1), STEEL))
+    both(cylinder(.26, .5, (1.52, 0, 1.52), DARK, sides=8))
+    both(cylinder(.32, .12, (1.52, 0, 1.8), BRASS, sides=8))
+    both(block((.12, .1, .5), (1.52, -.38, .74), GLOW))
+    both(wedge((.6, .4, .5), (1.52, .56, .56), DARK, high="-y"))
+    block((2.6, .3, .2), (0, 0, 1.4), DARK)
+    for x in (-.45, 0, .45):
+        block((.2, .36, .26), (x, 0, 1.38), STEEL)
+        block((.12, .2, .1), (x, 0, 1.21), GLOW)
+
+
+def switch_belt():
+    """A walled belt with a lever box on each side: it can run both ways."""
+    belt(1.6)
+    side_walls()
+    walls(block((.21, .5, .3), (.885, 0, .43), STEEL), block((.1, .14, .22), (.885, 0, .66), BRASS, turn=(24, 0, 0)))
 
 
 def forge_lamp():
@@ -186,5 +196,7 @@ def forge_lamp():
 
 
 ITEMS = [ember_conveyor, quick_conveyor, ore_mine, small_furnace, spark_arch,
-         cinder_mine, hammer_gate, bellows_gate, coil_tunnel, brick_furnace, forge_lamp] + tier_shapes.ITEMS
+         cinder_mine, hammer_gate, bellows_gate, coil_tunnel, brick_furnace, forge_lamp,
+         rivet_gate, switch_belt] + tier_shapes.ITEMS
 MINES = [ore_mine, cinder_mine] + tier_shapes.MINES
+UPGRADERS = [spark_arch, hammer_gate, bellows_gate, coil_tunnel, rivet_gate] + tier_shapes.UPGRADERS

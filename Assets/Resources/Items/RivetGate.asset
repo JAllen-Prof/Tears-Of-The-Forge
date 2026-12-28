@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f6502ba1e358334490d76ffeb62dba6, type: 3}
+  m_Name: RivetGate
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: rivet_gate
+  displayName: Rivet Gate
+  itemTag: 2
+  tier: 1
+  description: Two stubby piston towers with brass caps and a bar of glowing rivets
+    between them.
+  icon: {fileID: 2800000, guid: c09a3e6387c881e4cb7414050f59518c, type: 3}
+  model: {fileID: 919132149155446097, guid: 0fd1ac386573a3b409bb7836e76f29b4, type: 3}
+  placeholderStats: 1
+  footprint: {x: 4, y: 2}
+  hasConveyorSpeed: 1
+  conveyorSpeed: 2
+  conveyorKind: 0
+  oreValue: 5
+  secondsPerOre: 2
+  oreOutput: {x: 0, y: 1.2, z: 2}
+  oreBody: {fileID: 0}
+  oreStuds: {fileID: 0}
+  oreSparks: 0.6
+  oreTags: []
+  upgradeKind: 1
+  addedValue: 1
+  valueCap: 0
+  valueMultiplier: 2
+  useLimit: 2
+  sellMultiplier: 1
+  alwaysOwned: 0
+  soldInShop: 1
+  shopPrice: 1200

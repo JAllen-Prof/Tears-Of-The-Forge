@@ -18,7 +18,8 @@ public class InventoryScreen
     public ItemFilters Filters { get; }
 
     /// canPlace says whether anything is ready to handle onPlace.
-    public InventoryScreen(VisualElement root, ScrollView popout, Func<bool> canPlace, Action<ItemDefinition> onPlace)
+    public InventoryScreen(VisualElement root, ScrollView popout, Func<bool> canPlace, Action<ItemDefinition> onPlace,
+        Action<ItemDefinition> onShowInIndex)
     {
         this.canPlace = canPlace;
         this.onPlace = onPlace;
@@ -35,13 +36,13 @@ public class InventoryScreen
         container = root.Q("cards");
         foreach (ItemDefinition item in ItemCatalog.All)
         {
-            var card = new ItemCard(item, Select, details.Action.Focus, PlaceSelected);
+            var card = new ItemCard(item, Select, details.Action.Focus, PlaceSelected, () => onShowInIndex(item));
             UIMotion.ScrollToOnNavigate(grid, card);
             cards.Add(card);
             container.Add(card);
         }
         Filters = new ItemFilters(popout, root.Q<Button>("filters"), ItemCatalog.All.ToList(),
-            new[] { ItemSort.Tier, ItemSort.Name, ItemSort.Amount }, Refresh);
+            new[] { ItemSort.Tier, ItemSort.Name, ItemSort.Amount, ItemSort.Mpu }, Refresh);
     }
 
     public void Open()
@@ -60,7 +61,7 @@ public class InventoryScreen
             int count = PlayerData.GetCount(card.Item);
             bool visible = count > 0 && Filters.Matches(card.Item);
             card.EnableInClassList("hidden", !visible);
-            card.SetBadge("x" + count);
+            card.SetBadge("x" + ItemText.Count(card.Item));
             ownsAny |= count > 0;
             if (visible && first == null) first = card.Item;
         }

@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Steel
+    second: {fileID: 2100000, guid: fa33648cf4374864c8bc7c0f461efe8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Stone
     second: {fileID: 2100000, guid: 02265f2d70a39364e9944b5682e200ac, type: 2}
   materials:

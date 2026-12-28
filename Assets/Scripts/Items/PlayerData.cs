@@ -12,6 +12,9 @@ public static class PlayerData
     // PLACEHOLDER: share of the shop price, in the current game mode, paid back when a placed item is sold.
     public const double SellFraction = 0.5;
 
+    // What GetCount returns in Creative. Screens show it as endless, see ItemText.Count.
+    const int CreativeCount = 1000000;
+
     static SaveData data = new();
     static int slot = -1;
     static bool unsaved;
@@ -30,8 +33,11 @@ public static class PlayerData
 
     public static string SlotName => data.name;
     public static Difficulty Difficulty => Difficulty.Get(data.mode);
+    /// Money and items never run out. The save file then keeps only what stands on the baseplate.
+    public static bool IsCreative => Difficulty.IsCreative;
     public static double PlaySeconds => data.playSeconds;
-    public static double Money => data.money;
+    /// Infinite in Creative.
+    public static double Money => IsCreative ? double.PositiveInfinity : data.money;
     public static int BaseplateLevel => data.baseplateLevel;
     public static IReadOnlyList<PlacedRecord> Placed => data.placed;
 
@@ -81,7 +87,7 @@ public static class PlayerData
         if (unsavedSeconds >= AutosaveSeconds) Save();
     }
 
-    public static bool CanAfford(double price) => data.money >= price;
+    public static bool CanAfford(double price) => Money >= price;
 
     /// Takes the money and returns true, or changes nothing and returns false.
     public static bool TrySpend(double amount)
@@ -95,7 +101,7 @@ public static class PlayerData
     /// so it is safe to call often.
     public static void Earn(double amount)
     {
-        if (!(amount > 0)) return;
+        if (!(amount > 0) || IsCreative) return;
         data.money += amount;
         unsaved = true;
         Changed?.Invoke();
@@ -129,9 +135,12 @@ public static class PlayerData
     /// Factory checks that the space is free before calling this.
     public static PlacedRecord TryPlace(ItemDefinition item, Vector2Int corner, int rotation)
     {
-        ItemStack stack = FindStack(item.Id);
-        if (stack == null) return null;
-        if (--stack.count <= 0) data.inventory.Remove(stack);
+        if (!IsCreative)
+        {
+            ItemStack stack = FindStack(item.Id);
+            if (stack == null) return null;
+            if (--stack.count <= 0) data.inventory.Remove(stack);
+        }
         var record = new PlacedRecord { id = item.Id, x = corner.x, z = corner.y, rotation = rotation };
         data.placed.Add(record);
         Commit();
@@ -143,6 +152,13 @@ public static class PlayerData
         record.x = corner.x;
         record.z = corner.y;
         record.rotation = rotation;
+        Commit();
+    }
+
+    /// For choices such as the colour of a teleporter. Factory.Change also updates the world.
+    public static void ChangePlaced(PlacedRecord record, Action<PlacedRecord> change)
+    {
+        change(record);
         Commit();
     }
 
@@ -160,12 +176,12 @@ public static class PlayerData
     public static bool TrySellPlaced(PlacedRecord record, ItemDefinition item)
     {
         if (!CanSell(item) || !data.placed.Remove(record)) return false;
-        data.money += GetSellPrice(item);
+        if (!IsCreative) data.money += GetSellPrice(item);
         Commit();
         return true;
     }
 
-    public static int GetCount(ItemDefinition item) => FindStack(item.Id)?.count ?? 0;
+    public static int GetCount(ItemDefinition item) => IsCreative ? CreativeCount : FindStack(item.Id)?.count ?? 0;
 
     public static int GetPlacedCount(ItemDefinition item)
     {
@@ -177,7 +193,7 @@ public static class PlayerData
         return count;
     }
 
-    public static bool IsDiscovered(ItemDefinition item) => data.discovered.Contains(item.Id);
+    public static bool IsDiscovered(ItemDefinition item) => IsCreative || data.discovered.Contains(item.Id);
 
     /// Starts the slot being played over. Its name and game mode stay; other slots are not touched.
     public static void ResetSave()
@@ -207,12 +223,13 @@ public static class PlayerData
     static bool TakeMoney(double amount)
     {
         if (!(amount >= 0) || !CanAfford(amount)) return false;
-        data.money -= amount;
+        if (!IsCreative) data.money -= amount;
         return true;
     }
 
     static void AddToInventory(string id, int amount = 1)
     {
+        if (IsCreative) return;
         ItemStack stack = FindStack(id);
         if (stack == null)
         {

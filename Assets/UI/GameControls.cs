@@ -85,11 +85,13 @@ public static class GameControls
     public static GameControl Shop { get; private set; }
     public static GameControl Index { get; private set; }
 
-    // These four work only while the menu beside a placed item is open.
+    // These six work only while the menu beside a placed item is open.
     public static GameControl MenuMove { get; private set; }
     public static GameControl MenuPickUp { get; private set; }
     public static GameControl MenuBuyMore { get; private set; }
     public static GameControl MenuSell { get; private set; }
+    public static GameControl MenuIndex { get; private set; }
+    public static GameControl MenuSwap { get; private set; }
 
     /// True while waiting for a new key, and for the rest of the frame it was pressed in.
     /// Menus must ignore Escape then, because it only cancels the rebind.
@@ -123,6 +125,8 @@ public static class GameControls
             MenuPickUp = new GameControl("Item Menu: Pick Up", player.FindAction("MenuPickUp", true)),
             MenuBuyMore = new GameControl("Item Menu: Buy More", player.FindAction("MenuBuyMore", true)),
             MenuSell = new GameControl("Item Menu: Sell", player.FindAction("MenuSell", true)),
+            MenuIndex = new GameControl("Item Menu: Item Index", player.FindAction("MenuIndex", true)),
+            MenuSwap = new GameControl("Item Menu: Swap Direction", player.FindAction("MenuSwap", true)),
         };
 
         actions.RemoveAllBindingOverrides();
@@ -241,7 +245,8 @@ public static class GameControls
     }
 
     static bool IsMenuControl(GameControl control) =>
-        control == MenuMove || control == MenuPickUp || control == MenuBuyMore || control == MenuSell;
+        control == MenuMove || control == MenuPickUp || control == MenuBuyMore || control == MenuSell
+        || control == MenuIndex;
 
     /// Whether a normal control still does something while the menu beside a placed item is open.
     static bool WorksInItemMenu(GameControl control, bool gamepad) => control == Cancel

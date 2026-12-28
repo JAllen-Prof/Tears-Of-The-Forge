@@ -13,12 +13,16 @@ public class Difficulty
     /// Multiplies what items cost in the shop. Baseplate upgrades are not items and keep their price.
     public double ShopPriceMultiplier { get; private set; } = 1;
 
+    /// Endless money and any number of every item. Nothing is bought, sold or used up.
+    public bool IsCreative { get; private set; }
+
     // PLACEHOLDER multipliers: need balancing.
     public static readonly IReadOnlyList<Difficulty> All = new[]
     {
         new Difficulty { Id = "easy", Name = "Easy", Description = "Normal prices." },
         new Difficulty { Id = "medium", Name = "Medium", Description = "Shop items cost 25% more.", ShopPriceMultiplier = 1.25 },
         new Difficulty { Id = "hard", Name = "Hard", Description = "Shop items cost 50% more.", ShopPriceMultiplier = 1.5 },
+        new Difficulty { Id = "creative", Name = "Creative", Description = "Unlimited money and every item.", IsCreative = true },
     };
 
     public static Difficulty Easy => All[0];

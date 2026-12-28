@@ -185,6 +185,37 @@
 
 .item-menu__button:hover, .item-menu__button:focus { padding-left: 26px; }
 
+/* The choices of a teleporter or gate, above the buttons */
+
+.options { margin-bottom: 12px; }
+
+.option { flex-direction: row; align-items: center; height: 48px; }
+
+.option__label { flex-grow: 1; font-size: 19px; color: var(--text-dim); }
+
+.option__value { width: 124px; font-size: 20px; -unity-text-align: middle-center; }
+
+.option__title { margin-bottom: 8px; font-size: 19px; color: var(--text-dim); }
+
+.swatches { flex-direction: row; justify-content: space-between; }
+
+.swatch {
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 5px;
+    background-color: var(--plate);
+    border-width: 2px;
+    border-color: var(--plate-light);
+    border-radius: var(--round-small);
+}
+
+.swatch:hover, .swatch:focus { border-color: var(--ember); }
+
+.swatch--on, .swatch--on:hover { border-color: var(--text); }
+
+.swatch__color { flex-grow: 1; border-radius: 4px; }
+
 /* Screen frame */
 
 .item-screen {
@@ -443,19 +474,19 @@
 
 .stat__value--tier { color: var(--tier); letter-spacing: 1px; }
 
-/* Room for two lines, so nothing moves when another item is selected. */
-.details__stats { min-height: 58px; }
+/* Room for three lines, so nothing moves when another item is selected. */
+.details__stats { min-height: 87px; }
 
 /* Room for three lines, so the buttons don't move when another item is selected. */
-.details__description {
-    min-height: 88px;
+.details__box {
+    min-height: 106px;
     margin: 12px 0 0 0;
     padding: 10px 12px;
-    font-size: 19px;
-    white-space: normal;
     background-color: rgb(24, 26, 34);
     border-radius: var(--round);
 }
+
+.details__description { margin: 2px 0 0 0; padding: 0; font-size: 19px; white-space: normal; }
 
 .details__action { width: auto; height: 60px; margin: 12px 0 0 0; font-size: 25px; }
 
@@ -526,7 +557,7 @@
 
 .shop__item { flex-grow: 1; flex-shrink: 1; }
 
-.shop__icon { height: 196px; }
+.shop__icon { height: 146px; }
 
 .shop__count { position: absolute; right: 12px; bottom: 8px; font-size: 24px; -unity-font-style: bold; }
 

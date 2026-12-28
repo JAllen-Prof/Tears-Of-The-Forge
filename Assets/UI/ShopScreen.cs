@@ -64,7 +64,7 @@ public class ShopScreen
             container.Add(card);
         }
         Filters = new ItemFilters(popout, root.Q<Button>("filters"), cards.Select(c => c.Item).ToList(),
-            new[] { ItemSort.Tier, ItemSort.Name, ItemSort.Price }, ApplyFilters, root.Q("tabs"));
+            new[] { ItemSort.Tier, ItemSort.Name, ItemSort.Price, ItemSort.Mpu }, ApplyFilters, root.Q("tabs"));
     }
 
     public void Open()
@@ -110,6 +110,9 @@ public class ShopScreen
             price.EnableInClassList("shop__price--unaffordable", !PlayerData.CanAfford(each));
             details.Action.text = affordable ? $"BUY  {ItemText.Money(each * amount)}" : "CAN'T AFFORD";
             details.Action.EnableInClassList("button--unavailable", !affordable);
+            // Nothing to buy when there is no end to what the player has.
+            details.Action.SetEnabled(!PlayerData.IsCreative);
+            if (PlayerData.IsCreative) details.Action.text = "UNLIMITED";
         }
 
         bool available = baseplate.IsAvailable;
@@ -138,7 +141,7 @@ public class ShopScreen
 
     void BuySelected()
     {
-        if (selected == null) return;
+        if (selected == null || PlayerData.IsCreative) return;
         if (PlayerData.TryBuy(selected, amount))
         {
             GameAudio.Play(Sound.Buy);

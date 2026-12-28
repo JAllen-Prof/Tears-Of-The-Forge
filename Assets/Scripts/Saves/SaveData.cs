@@ -12,6 +12,23 @@ public class PlacedRecord
     /// Quarter turns clockwise, 0 to 3.
     public int rotation;
 
+    // Choices from the menu of a placed item. 0 and empty mean the default, as in saves from before they existed.
+    /// Teleporters: which of Channels.All.
+    public int channel;
+    /// Count gates: push on every Nth pass.
+    public int every;
+    /// Sorting gates: push ore worth this much or more. Below 0 is off.
+    public double minValue;
+    /// Sorting gates: also push ore with this tag.
+    public string tag = "";
+    /// Gates push to the right unless this is set, as seen along the belt.
+    public bool pushLeft;
+
+    public int Channel => channel >= 0 && channel < Channels.All.Count ? channel : 0;
+    public int Every => every > 0 ? every : 2;
+    /// Null when the value doesn't matter.
+    public double? MinValue => minValue < 0 ? null : minValue == 0 ? 1000 : minValue;
+
     public Vector2Int Corner => new(x, z);
 }
 

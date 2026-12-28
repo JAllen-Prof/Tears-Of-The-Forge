@@ -4,7 +4,7 @@ A mine's nozzle is 1 m past its front edge. OreOutput on the item asset must mat
 import math
 from forge_style import block
 from shape_parts import (DARK, STEEL, BRASS, STONE, DOWN, wedge, cylinder, ball, shard, gem, both, all_four, walls, hip,
-                         belt, side_walls, chevron)
+                         belt, side_walls, upgrade_beam, scan_line, side_lips, sell_pad, deck)
 
 FROST, VERDANT, ARCANE = "M_Glow_Frost", "M_Glow_Verdant", "M_Glow_Arcane"
 
@@ -49,32 +49,9 @@ def door(x, y, z, glow):
     both(block((.5, .3, .12), (x, y - .08, z + 2.5), glow))
 
 
-def pad(w, glow, rim=STONE):
-    """A flat furnace pad. Ore slides over it to the middle, so nothing stands there."""
-    block((w - .06, w - .06, .15), (0, 0, .075), DARK)
-    block((w * .82, w * .82, .05), (0, 0, .165), glow)
-    for s in (-1, 1):
-        block((w, w * .1, .22), (0, s * w * .45, .11), rim)
-        block((w * .1, w * .8, .22), (s * w * .45, 0, .11), rim)
-    bars = round(w)
-    for i in range(1, bars):
-        at = w * .8 * (i / bars - .5)
-        block((.1, w * .8, .05), (at, 0, .185), DARK)
-        block((w * .8, .1, .05), (0, at, .18), DARK)
-
-
-def run(length, glow, count):
-    """The belt through an upgrader, with arrows."""
-    belt(length=length)
-    for i in range(count):
-        chevron(-length / 2 + (i + .5) * length / count, .8, glow)
-
-
-def conveyor(glow, arrows):
-    belt(1.6)
+def conveyor(glow):
+    belt(1.6, glow=glow)
     side_walls(glow)
-    for i in range(arrows):
-        chevron(-1 + (2 * i + 1) / arrows, .85 if arrows < 5 else .75, glow)
 
 
 def ring(count, radius, z, lean, make):
@@ -92,7 +69,7 @@ def icicles(places, y, z, glow, width=.16):
 # ---- Tier 2, Frost: 4 x 4 cells, 3 to 5 m, a clear frame
 
 def glacier_conveyor():
-    conveyor(FROST, 3)
+    conveyor(FROST)
     for y, tall in ((-.62, .2), (-.38, .13), (.4, .17), (.6, .1)):
         walls(shard((.15, .2), tall, (.9, y, .51), STEEL, lean=(0, .04)))
 
@@ -138,7 +115,8 @@ def permafrost_mine():
 
 def chill_press():
     """Two frames with a cold slab full of ice teeth hanging between them."""
-    run(4, FROST, 3)
+    belt(length=4, glow=FROST)
+    upgrade_beam(2, FROST)
     both(block((.96, 3.8, .4), (1.5, 0, .2), DARK))
     for y in (-1.3, 1.3):
         both(block((.5, .6, 2.62), (1.5, y, 1.69), STONE))
@@ -159,7 +137,8 @@ def chill_press():
 
 def icebound_arch():
     """One thick arch overgrown with ice."""
-    run(4, FROST, 3)
+    belt(length=4, glow=FROST)
+    upgrade_beam(2, FROST)
     both(block((.98, 3.6, .5), (1.5, 0, .25), DARK))
     both(block((.9, 1.8, 2.42), (1.5, 0, 1.69), STONE))
     all_four(wedge((.8, .5, 1.8), (1.5, 1.14, 1.38), STONE, high="-y"))
@@ -178,7 +157,8 @@ def icebound_arch():
 
 def frost_rollers():
     """Two spiked rollers over the belt, held between solid blocks."""
-    run(4, FROST, 3)
+    belt(length=4, glow=FROST)
+    upgrade_beam(2, FROST)
     both(block((.98, 3.9, .5), (1.5, 0, .25), DARK))
     for y in (-1, 1):
         both(block((.76, 1.3, 1.82), (1.52, y, 1.39), STONE))
@@ -198,7 +178,8 @@ def frost_rollers():
 
 def cooling_tunnel():
     """A closed tunnel with a steep roof and a spine of fins."""
-    run(4, FROST, 3)
+    belt(length=4, glow=FROST)
+    upgrade_beam(2, FROST, y=-1.6)
     both(block((.9, 3.9, 1.4), (1.5, 0, .7), DARK))
     both(wedge((.95, 3.7, 1.3), (1.42, 0, 2.05), STONE, high="-x"))
     block((2.2, 3.8, .4), (0, 0, 2.9), DARK)
@@ -211,19 +192,101 @@ def cooling_tunnel():
         icicles(((-.7, .4), (-.3, .25), (.15, .34), (.62, .46)), s * 1.78, 2.72, FROST)
 
 
-def quench_basin():
-    """A cold pool under an open frame hung with icicles."""
-    pad(4, FROST)
-    all_four(block((.6, .6, .5), (1.66, 1.66, .26), DARK))
-    all_four(block((.3, .3, 2.7), (1.5, 1.5, 1.7), STEEL, turn=(8, -8, 0)))
-    all_four(block((.38, .38, .4), (1.3, 1.3, 3.1), DARK))
+def rime_still():
+    """A tall ice vessel in a steel cradle that drips frost past the beam: ore grows a little with every pass."""
+    belt(length=4, glow=FROST)
+    upgrade_beam(2, FROST)
+    both(block((.98, 3.4, .44), (1.5, 0, .22), DARK))
+    for y in (-1.1, 1.1):
+        both(block((.4, .4, 3), (1.5, y, 1.9), STEEL))
+        block((3.5, .5, .32), (0, y, 3.4), DARK)
+    both(block((.3, 2, .24), (1.5, 0, 2.7), DARK))
+    block((2.7, .34, .2), (0, 0, 2.72), DARK)
+    cylinder(.92, .3, (0, 0, 2.6), STONE, sides=8)
+    cylinder(.72, 1.5, (0, 0, 3.45), STEEL, sides=8)
+    cylinder(.78, .18, (0, 0, 3.55), FROST, sides=8)
+    cylinder(.86, .22, (0, 0, 4.2), DARK, sides=8)
+    shard(.8, .7, (0, 0, 4.25), FROST, lean=(.06, 0))
+    for x, long in ((-.42, .4), (0, .66), (.4, .5)):
+        shard(.22, long, (x, 0, 2.5), FROST, lean=(.02, 0), turn=DOWN)
+    both(cylinder(.3, 1.1, (1.52, 0, .95), STONE, sides=8), cylinder(.36, .16, (1.52, 0, 1.2), STEEL, sides=8))
+
+
+# ---- Utility belts, 2 x 2 cells. Gates and teleporters notice ore with a flat scan line, not with a beam.
+
+def gate_frame(glow, height, trim):
+    """Two posts at the back corners and an arm that holds the scanner over the middle. The sides stay open."""
+    both(block((.18, .24, height), (.9, .84, height / 2 + .05), DARK))
+    both(block((.24, .3, .14), (.9, .84, .62), trim))
+    block((2.02, .28, .22), (0, .84, height + .08), DARK)
+    block((.4, 1.1, .16), (0, .3, height + .1), STEEL)
+    block((.9, .36, .24), (0, 0, height), DARK)
+    block((.7, .14, .1), (0, 0, height - .14), glow)
+
+
+def count_gate():
+    """A gate that counts passes, with a row of tally blocks on top."""
+    belt(glow=FROST)
+    scan_line(FROST)
+    side_lips(FROST)
+    gate_frame(FROST, 1.2, STEEL)
+    for i in range(4):
+        block((.12, .18, .3), (-.54 + i * .36, .84, 1.5), FROST if i == 3 else STEEL)
+
+
+def sorting_gate():
+    """A heavier gate with a scale on top: two hanging pans under a horned beam."""
+    belt(glow=VERDANT)
+    scan_line(VERDANT)
+    side_lips(VERDANT)
+    gate_frame(VERDANT, 1.45, STONE)
+    block((.22, .22, .6), (0, .84, 1.9), STONE)
+    block((1.5, .16, .14), (0, .84, 2.16), STEEL)
+    both(block((.05, .05, .24), (.62, .84, 1.99), DARK), block((.4, .3, .08), (.62, .84, 1.86), STONE))
+    gem(.26, .5, (0, .84, 2.44), VERDANT)
+
+
+def sender():
+    """A teleporter's way in: an open portal over the belt with horns that lean inward."""
+    belt(glow=FROST)
+    scan_line(FROST)
+    both(block((.18, .5, 1.7), (.9, 0, .9), DARK))
+    block((2, .52, .26), (0, 0, 1.86), DARK)
+    both(block((.05, .24, 1.3), (.8, 0, 1.06), FROST))
+    block((1.4, .24, .05), (0, 0, 1.72), FROST)
+    all_four(shard((.17, .24), .75, (.9, .42, .15), STEEL, lean=(0, -.12)))
+    both(shard((.26, .34), .8, (.72, 0, 1.92), STONE, lean=(-.4, 0)))
+
+
+def receiver():
+    """A teleporter's way out: a glowing ring on the belt between four horns, under a floating crystal."""
+    belt(glow=FROST)
     for s in (-1, 1):
-        block((2.3, .28, .28), (0, s * 1.3, 3.1), DARK)
-        block((.28, 2.3, .28), (s * 1.3, 0, 3.1), DARK)
-        block((1.6, .08, .12), (0, s * 1.45, 3.1), FROST)
-        block((.08, 1.6, .12), (s * 1.45, 0, 3.1), FROST)
-        icicles(((-.8, .5), (-.45, .3), (.1, .62), (.5, .36), (.85, .45)), s * 1.3, 2.97, FROST)
-    all_four(shard(.3, .5, (1.72, 1.4, .48), STONE, lean=(0, -.1)))
+        block((1.24, .12, .04), (0, .12 + s * .5, .222), FROST)
+        block((.12, .88, .04), (s * .56, .12, .222), FROST)
+    all_four(block((.18, .26, .46), (.9, .8, .33), DARK))
+    all_four(shard((.17, .25), 1.1, (.9, .8, .5), STONE, lean=(0, -.1)))
+    gem(.4, .8, (0, .12, 1.5), FROST)
+
+
+def quench_basin():
+    """A steel hood full of icicles, held low over the pad by four posts."""
+    sell_pad(FROST, STEEL)
+    deck(4)
+    all_four(block((.7, .7, .7), (1.63, 1.63, .36), STONE))
+    all_four(block((.32, .32, 2.5), (1.6, 1.6, 1.75), STEEL))
+    all_four(shard(.34, .6, (1.42, 1.72, .68), FROST, lean=(.02, -.1)))
+    for s in (-1, 1):
+        block((3.7, .4, .4), (0, s * 1.6, 2.95), DARK)
+        block((.4, 2.9, .38), (s * 1.6, 0, 2.95), DARK)
+        block((1.7, .1, .14), (0, s * 1.79, 2.95), FROST)
+        block((.1, 1.7, .14), (s * 1.79, 0, 2.95), FROST)
+        icicles(((-.75, .5), (-.4, .32), (.05, .6), (.45, .36), (.8, .46)), s * 1, 2.5, FROST)
+    block((2.5, 2.5, .3), (0, 0, 2.6), DARK)
+    hip((2.9, 2.9), (0, 0, 2.74), .8, (.85, .85), STEEL)
+    cylinder(.55, 1.1, (0, 0, 3.9), DARK, sides=8)
+    cylinder(.66, .2, (0, 0, 4.3), STONE, sides=8)
+    shard(.5, .8, (0, 0, 2.47), FROST, turn=DOWN)
 
 
 def ice_cluster():
@@ -239,7 +302,7 @@ def ice_cluster():
 # ---- Tier 3, Verdant: 6 x 6 cells, 8 to 12 m, layered
 
 def verdant_conveyor():
-    conveyor(VERDANT, 4)
+    conveyor(VERDANT)
     walls(block((.21, .5, .42), (.885, 0, .42), STONE), block((.1, .3, .06), (.885, 0, .64), VERDANT))
     for y in (-.6, .6):
         walls(wedge((.14, .3, .13), (.9, y, .57), STEEL, high="+y"))
@@ -302,7 +365,8 @@ def foundation(depth, height):
 
 def resonance_gate():
     """Three horned gates, each higher than the last."""
-    run(6, VERDANT, 4)
+    belt(length=6, glow=VERDANT)
+    upgrade_beam(3, VERDANT)
     foundation(5.8, .5)
     for y, h in ((-2, 4.4), (0, 6.2), (2, 8)):
         both(block((1, 1, h - .8), (2, y, h / 2 + .04), STONE))
@@ -317,7 +381,8 @@ def resonance_gate():
 
 def overgrowth_press():
     """A thorny tower the size of a house on four legs, with a glowing press underneath."""
-    run(6, VERDANT, 4)
+    belt(length=6, glow=VERDANT)
+    upgrade_beam(3, VERDANT, y=-2.3)
     foundation(5.8, .6)
     all_four(block((1.2, 1.2, 3.3), (2, 1.9, 2.2), STONE))
     tower([(5.4, 5.2, 3.7, 6), (4.4, 4.2, 6.08, 8), (3.2, 3, 8.08, 9.4)], 0, VERDANT)
@@ -335,7 +400,8 @@ def overgrowth_press():
 
 def pulse_coil():
     """Two tall stacks of round discs with the belt between them."""
-    run(6, VERDANT, 4)
+    belt(length=6, glow=VERDANT)
+    upgrade_beam(3, VERDANT)
     foundation(5.8, .6)
     both(cylinder(.45, 7.3, (2, 0, 4.1), STEEL))
     for i in range(5):
@@ -349,7 +415,8 @@ def pulse_coil():
 
 def sap_condenser():
     """A great round tank on four legs, dripping light onto the belt."""
-    run(6, VERDANT, 4)
+    belt(length=6, glow=VERDANT)
+    upgrade_beam(3, VERDANT)
     foundation(5.8, .5)
     all_four(block((.8, .8, 4.3), (2.2, 1.9, 2.55), DARK, turn=(0, -6, 0)))
     both(cylinder(.2, 4.6, (2.72, 0, 2.7), STEEL, sides=8))
@@ -365,19 +432,40 @@ def sap_condenser():
     shard(.8, 1.3, (0, 0, 3.86), VERDANT, lean=(.05, 0), turn=DOWN)
 
 
+def graft_arch():
+    """Two thorned trunks that lean together over the belt and hold a cluster of glowing buds."""
+    belt(length=6, glow=VERDANT)
+    upgrade_beam(3, VERDANT)
+    foundation(5.6, .56)
+    both(block((1.3, 1.5, 6), (2.1, 0, 3.3), STONE, turn=(0, -9, 0)))
+    both(block((1.5, 1.7, .4), (2.12, 0, 2.6), DARK, turn=(0, -9, 0)))
+    both(block((.16, .5, 3), (1.36, 0, 3.4), VERDANT, turn=(0, -9, 0)))
+    block((4.4, 1.9, 1.1), (0, 0, 6.8), DARK)
+    hip((4.2, 1.7), (0, 0, 7.35), .6, (.9, .4), STONE)
+    for t in (-1, 1):
+        both(shard(.6, 1.7, (1.7, t * .7, 7.1), STEEL, turn=(-t * 22, 30, 0)))
+        both(shard(.7, 1.6, (2.2, t * 1.9, .4), DARK, lean=(.1, -t * .3)))
+    shard(1, 1.7, (0, 0, 7.8), VERDANT, lean=(.08, 0))
+    for x, long in ((-.7, .9), (0, 1.5), (.68, 1.1)):
+        shard(.5, long, (x, 0, 6.35), VERDANT if x == 0 else STEEL, lean=(.04, 0), turn=DOWN)
+
+
 def verdant_reactor():
-    """Four leaning legs that hold a glowing ball in a crown of thorns, high above the pad."""
-    pad(6, VERDANT)
-    all_four(block((.96, .96, .8), (2.45, 2.45, .41), DARK))
-    all_four(block((.6, .6, 5.8), (1.7, 1.7, 3.3), STONE, turn=(15, -15, 0)))
-    all_four(shard(.32, .7, (2.72, 2.72, .78), VERDANT, lean=(.04, .04)))
-    cylinder(2.1, .8, (0, 0, 6.2), DARK)
-    cylinder(2.17, .16, (0, 0, 6.2), VERDANT)
-    cylinder(1.5, .6, (0, 0, 6.85), STONE)
-    cylinder(1.1, .6, (0, 0, 7.4), STONE)
-    ball(.85, (0, 0, 8.2), VERDANT)
-    ring(6, 1.05, 7.05, 14, lambda i, at, turn: shard(.55, 2.4 if i % 2 else 1.8, at, DARK, turn=turn))
-    shard(1.5, 1.9, (0, 0, 5.85), VERDANT, lean=(.05, 0), turn=DOWN)
+    """Four thick roots that climb inward from the corners and hold a glowing ball in a crown of thorns."""
+    sell_pad(VERDANT, STONE)
+    deck(6)
+    all_four(block((1.3, 1.3, 1), (2.33, 2.33, .52), DARK))
+    all_four(wedge((1, .8, .9), (2.33, 1.4, .63), STONE, high="+y"))
+    all_four(block((.8, .8, 5.6), (1.75, 1.75, 3.4), STONE, turn=(14, -14, 0)))
+    all_four(shard(.4, 1.1, (2.72, 2.72, .98), VERDANT, lean=(.05, .05)))
+    all_four(shard(.4, 1.5, (2.5, 2.5, 2.4), DARK, lean=(.5, .5)))
+    cylinder(1.9, .9, (0, 0, 5.9), DARK, sides=8)
+    cylinder(1.98, .2, (0, 0, 5.9), VERDANT, sides=8)
+    cylinder(1.3, .5, (0, 0, 5.3), STONE, sides=8)
+    cylinder(1.45, .7, (0, 0, 6.6), STONE, sides=8)
+    ball(1.15, (0, 0, 7.7), VERDANT)
+    ring(8, 1.35, 6.7, 16, lambda i, at, turn: shard(.6, 3.2 if i % 2 else 2.2, at, DARK, turn=turn))
+    shard(1.3, 2.4, (0, 0, 5.1), VERDANT, lean=(.05, 0), turn=DOWN)
 
 
 def glowwood():
@@ -401,7 +489,7 @@ def glowwood():
 # ---- Tier 4, Arcane: 10 x 10 cells, 20 to 30 m, walk-under arches and floating parts
 
 def arcane_conveyor():
-    conveyor(ARCANE, 5)
+    conveyor(ARCANE)
     for y in (-.7, .7):
         walls(block((.16, .16, .3), (.9, y, .66), STEEL))
     walls(block((.12, 2, .08), (.9, 0, .84), DARK))
@@ -477,7 +565,8 @@ def rift_mine():
 
 def astral_arch():
     """A gate for giants: two stepped towers with horns, and a torn keystone floating between them."""
-    run(10, ARCANE, 6)
+    belt(length=10, glow=ARCANE)
+    upgrade_beam(4, ARCANE)
     base()
     both(block((3.4, 6.2, 1.6), (3, 0, 1.55), STONE))
     both(block((2.8, 5, 8), (3, 0, 6.3), DARK))
@@ -493,7 +582,8 @@ def astral_arch():
 
 def glyph_gate():
     """One colossal broken slab with a doorway for the belt and glyphs cut into it."""
-    run(10, ARCANE, 6)
+    belt(length=10, glow=ARCANE)
+    upgrade_beam(4, ARCANE, y=-2.6)
     base()
     both(block((3.3, 4.2, 5.6), (3, 0, 3.5), STONE))
     block((8.8, 3.4, 7), (0, 0, 9.65), DARK)
@@ -514,7 +604,8 @@ def glyph_gate():
 
 def starfall_spire():
     """Two leaning monoliths that meet above a captured star."""
-    run(10, ARCANE, 6)
+    belt(length=10, glow=ARCANE)
+    upgrade_beam(4, ARCANE)
     base()
     both(block((1.6, 5, 19), (2.4, 0, 10.2), DARK, turn=(0, -9, 0)))
     both(block((.2, 1, 11), (1.92, 0, 8), ARCANE, turn=(0, -9, 0)))
@@ -530,9 +621,30 @@ def starfall_spire():
     door(3.65, -2.5, .78, ARCANE)
 
 
+def echo_obelisk():
+    """Two pairs of standing stones around the belt, with a stack of broken rings hanging in the air between them."""
+    belt(length=10, glow=ARCANE)
+    upgrade_beam(4, ARCANE)
+    base()
+    for y, tall in ((-2.4, 11), (2.4, 14)):
+        both(block((2, 2, tall), (3.2, y, tall / 2 + .7), STONE))
+        both(block((.2, .6, tall * .6), (2.18, y, tall * .5), ARCANE))
+        for x in (-3.2, 3.2):
+            hip((2.3, 2.3), (x, y, tall + .65), 1.6, (.7, .7), DARK)
+    both(block((1.4, 3.2, 1.6), (3.2, 0, 7), DARK))
+    for i, z in enumerate((9, 12.4, 15.8)):
+        cylinder(2 - i * .3, .7, (0, 0, z), DARK, sides=8)
+        cylinder(2.08 - i * .3, .22, (0, 0, z), ARCANE, sides=8)
+        cylinder(1.4 - i * .3, 1.1, (0, 0, z), STONE, sides=8)
+    gem(1.6, 5, (0, 0, 20), ARCANE)
+    gem(1, 2.6, (0, 0, 6.6), ARCANE)
+    door(3.2, -3.42, .78, ARCANE)
+
+
 def runic_crown():
     """Four pylons that hold a frame, with a jagged crown floating above it."""
-    run(10, ARCANE, 6)
+    belt(length=10, glow=ARCANE)
+    upgrade_beam(4, ARCANE)
     base()
     all_four(block((2.2, 2.2, 11), (3.4, 3.1, 6.2), STONE))
     all_four(block((.2, .7, 7), (2.28, 3.1, 5.6), ARCANE))
@@ -551,23 +663,32 @@ def runic_crown():
 
 
 def arcane_crucible():
-    """A lake of light between four burning obelisks, under a hanging crystal."""
-    pad(10, ARCANE)
-    all_four(block((1.7, 1.7, 1.2), (4.1, 4.1, .62), STONE))
-    all_four(block((1.3, 1.3, 8), (4.1, 4.1, 5.1), DARK))
-    all_four(block((1, 1, 6.5), (4.1, 4.1, 12.3), DARK))
-    all_four(block((.12, .5, 7), (3.44, 4.1, 5), ARCANE))
-    all_four(shard(.6, 1.6, (4.55, 4.55, 9), STONE))
-    all_four(shard(1.1, 3.2, (4.1, 4.1, 15.5), ARCANE, lean=(-.2, -.2)))
+    """A giant stone cauldron hung between four obelisks, with one crystal that points down at the small pad."""
+    sell_pad(ARCANE, STONE)
+    deck(10)
+    all_four(block((2.3, 2.3, 3), (3.7, 3.7, 1.52), STONE))
+    all_four(block((1.7, 1.7, 9), (3.9, 3.9, 6.5), DARK))
+    all_four(block((1.2, 1.2, 7), (3.9, 3.9, 13.5), DARK))
+    all_four(block((.2, .6, 6), (3.02, 3.9, 6.6), ARCANE))
+    all_four(shard(1.3, 3.6, (3.9, 3.9, 16.9), ARCANE, lean=(-.25, -.25)))
+    all_four(shard(.8, 2.2, (4.4, 4.4, 10.8), STONE))
+    for x in (-3.7, 3.7):
+        block((1.1, .3, 2.3), (x, -4.75, 1.34), STEEL)
+        block((.75, .3, 2), (x, -4.8, 1.18), DARK)
+        block((.45, .3, .14), (x, -4.83, 2.72), ARCANE)
     for s in (-1, 1):
-        block((7.6, .7, .9), (0, s * 4.1, 13.4), STONE)
-        block((.7, 7.6, .9), (s * 4.1, 0, 13.4), STONE)
-        beam((s * 3.8, 13.2), (s * 1.2, 11.6), .4, .4, STEEL)
-    both(block((3.05, .4, .4), (2.5, 0, 12.4), STEEL, turn=(0, -31.6, 0)))
-    cylinder(1.7, 1, (0, 0, 11.4), DARK)
-    ring(6, .9, 11.8, 16, lambda i, at, turn: shard(.8, 1.8 if i % 2 else 1.3, at, STONE, turn=turn))
-    shard(2.6, 5, (0, 0, 11), ARCANE, lean=(.1, .1), turn=DOWN)
-    ring(4, 1.3, 11, 150, lambda i, at, turn: shard(.7, 1.9, at, STONE, turn=turn))
+        block((6.6, .8, 1), (0, s * 3.9, 14.6), STONE)
+        block((.8, 6.6, 1), (s * 3.9, 0, 14.58), STONE)
+        beam((s * 3.9, 14.3), (s * 2.2, 12.1), .5, .5, STEEL)
+    both(block((2.78, .5, .5), (3.05, 0, 13.2), STEEL, turn=(0, -52.3, 0)))
+    cylinder(2, .8, (0, 0, 8.4), DARK, sides=8)
+    cylinder(2.6, 1.4, (0, 0, 9.4), STONE, sides=8)
+    cylinder(2.95, 1.8, (0, 0, 10.9), DARK, sides=8)
+    cylinder(3.05, .35, (0, 0, 10.6), ARCANE, sides=8)
+    cylinder(3.3, .6, (0, 0, 12), STONE, sides=8)
+    ring(8, 2.5, 12.1, 14, lambda i, at, turn: shard(1, 2.6 if i % 2 else 1.7, at, DARK, turn=turn))
+    shard(2.4, 4.6, (0, 0, 12), ARCANE, lean=(.2, .1))
+    shard(1.7, 5.6, (0, 0, 8.1), ARCANE, lean=(.05, 0), turn=DOWN)
 
 
 def floating_obelisk():
@@ -585,6 +706,9 @@ def floating_obelisk():
 
 
 ITEMS = [glacier_conveyor, rime_mine, permafrost_mine, chill_press, frost_rollers, cooling_tunnel, icebound_arch, quench_basin, ice_cluster,
+         rime_still, count_gate, sender, receiver, sorting_gate, graft_arch, echo_obelisk,
          verdant_conveyor, bloom_mine, rootcore_mine, pulse_coil, resonance_gate, sap_condenser, overgrowth_press, verdant_reactor, glowwood,
          arcane_conveyor, rune_mine, rift_mine, glyph_gate, astral_arch, starfall_spire, runic_crown, arcane_crucible, floating_obelisk]
 MINES = [rime_mine, permafrost_mine, bloom_mine, rootcore_mine, rune_mine, rift_mine]
+UPGRADERS = [chill_press, frost_rollers, cooling_tunnel, icebound_arch, rime_still, pulse_coil, resonance_gate, sap_condenser,
+             overgrowth_press, graft_arch, glyph_gate, astral_arch, starfall_spire, runic_crown, echo_obelisk]

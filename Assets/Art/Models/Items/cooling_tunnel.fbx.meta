@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Beam_Frost
+    second: {fileID: 2100000, guid: e654a18ab8d30684b95523583a917226, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_DarkPlate
     second: {fileID: 2100000, guid: 19224340d1a3b764ca529e3cbd219bd6, type: 2}
   - first:

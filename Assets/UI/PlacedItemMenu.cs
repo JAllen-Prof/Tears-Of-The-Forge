@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-/// The small menu beside a placed item: move, pick up, buy more or sell. For many selected items it can
-/// move or pick up all of them.
+/// The small menu beside a placed item: its own choices, and move, pick up, buy more, sell or look it up in the Index. For many
+/// selected items it can move, pick up or turn around all of them.
 public class PlacedItemMenu
 {
     const float CursorGap = 14f;
@@ -16,6 +16,9 @@ public class PlacedItemMenu
     readonly Button pickUp;
     readonly Button buy;
     readonly Button sell;
+    readonly Button index;
+    readonly Button swap;
+    readonly PlacedItemOptions options;
     readonly (Label label, GameControl control)[] keys;
     Vector2 anchor;
     string tierClass;
@@ -26,13 +29,30 @@ public class PlacedItemMenu
     public PlacedItem Target => Targets.Count == 1 ? Targets[0] : null;
     public bool IsOpen { get; private set; }
 
-    public PlacedItemMenu(VisualElement root, Action onMove, Action onPickUp, Action onBuy, Action onSell)
+    /// Whether everything selected is a belt that can run both ways.
+    public bool CanSwap
+    {
+        get
+        {
+            foreach (PlacedItem target in Targets)
+            {
+                if (target.Item.ConveyorKind != ConveyorKind.Reversible) return false;
+            }
+            return Targets.Count > 0;
+        }
+    }
+
+    public PlacedItemMenu(VisualElement root, Action onMove, Action onPickUp, Action onBuy, Action onSell, Action onIndex,
+        Action onSwap, Action<PlacedItem, Action<PlacedRecord>> onChange)
     {
         menu = root.Q("itemMenu");
         title = menu.Q<Label>("itemMenuTitle");
         move = menu.Q<Button>("menuMove");
         buy = menu.Q<Button>("menuBuy");
         sell = menu.Q<Button>("menuSell");
+        index = menu.Q<Button>("menuIndex");
+        swap = menu.Q<Button>("menuSwap");
+        options = new PlacedItemOptions(menu.Q("menuOptions"), onChange);
         move.clicked += onMove;
         pickUp = menu.Q<Button>("menuPickUp");
         keys = new[]
@@ -41,10 +61,14 @@ public class PlacedItemMenu
             (AddKey(pickUp), GameControls.MenuPickUp),
             (AddKey(buy), GameControls.MenuBuyMore),
             (AddKey(sell), GameControls.MenuSell),
+            (AddKey(index), GameControls.MenuIndex),
+            (AddKey(swap), GameControls.MenuSwap),
         };
         pickUp.clicked += onPickUp;
         buy.clicked += onBuy;
         sell.clicked += onSell;
+        index.clicked += onIndex;
+        swap.clicked += onSwap;
         menu.RegisterCallback<GeometryChangedEvent>(_ => Reposition());
     }
 
@@ -63,8 +87,12 @@ public class PlacedItemMenu
         title.text = Target != null ? Target.Item.DisplayName : $"{targets.Count} items selected";
         move.text = Target != null ? "MOVE" : "MOVE ALL";
         pickUp.text = Target != null ? "PICK UP" : "PICK UP ALL";
-        buy.EnableInClassList("hidden", Target == null);
-        sell.EnableInClassList("hidden", Target == null);
+        buy.EnableInClassList("hidden", Target == null || PlayerData.IsCreative);
+        sell.EnableInClassList("hidden", Target == null || PlayerData.IsCreative);
+        index.EnableInClassList("hidden", Target == null);
+        swap.EnableInClassList("hidden", !CanSwap);
+        swap.text = Target != null ? "SWAP DIRECTION" : "SWAP ALL";
+        options.Show(Target);
         Refresh();
         UIMotion.SetShown(menu, true);
         Reposition();

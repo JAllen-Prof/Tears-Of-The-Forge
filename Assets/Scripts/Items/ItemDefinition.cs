@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// The five progression tiers. Colours and sizes are in Docs/STYLE_GUIDE.md.
@@ -18,6 +19,32 @@ public enum ItemTag
     Upgrader,
     Processor,
     Decoration,
+}
+
+/// How an upgrader changes the value of ore that touches its beam.
+public enum UpgradeKind
+{
+    /// Multiplies it.
+    Multiplier,
+    /// Adds a fixed amount.
+    Additive,
+    /// Adds a little on every pass, until the ore is worth the cap.
+    Stepped,
+}
+
+/// What a conveyor does besides carrying ore.
+public enum ConveyorKind
+{
+    Plain,
+    /// The player can swap its direction in the menu of the placed item.
+    Reversible,
+    /// Teleporters: ore that enters a sender comes out of a receiver of the same colour.
+    Sender,
+    Receiver,
+    /// Pushes ore to the side on every Nth pass.
+    CountGate,
+    /// Pushes ore to the side by its value or its tag.
+    SortingGate,
 }
 
 /// Everything the Inventory, Shop and Index know about one item.
@@ -44,6 +71,8 @@ public class ItemDefinition : ScriptableObject
     [SerializeField] bool hasConveyorSpeed;
     [Tooltip("Metres per second. Ignored unless Has Conveyor Speed is ticked.")]
     [SerializeField, Min(0f)] float conveyorSpeed;
+    [Tooltip("Conveyors only: what it does besides carrying ore.")]
+    [SerializeField] ConveyorKind conveyorKind;
 
     [Header("Machine")]
     [Tooltip("Mines only: what each ore is worth.")]
@@ -52,9 +81,23 @@ public class ItemDefinition : ScriptableObject
     [SerializeField, Min(0.1f)] float secondsPerOre = 2f;
     [Tooltip("Mines only: where ore appears, in metres from the centre of the footprint. Front is +Z.")]
     [SerializeField] Vector3 oreOutput = new(0f, 1.2f, 2f);
-    [Tooltip("Upgraders only: multiplies the value of each ore, once per upgrader.")]
+    [Tooltip("Mines only: the material of the ore's body. Leave empty to use the main material of the model.")]
+    [SerializeField] Material oreBody;
+    [Tooltip("Mines only: the material of the studs on the ore, which also colours its sparks. Leave empty to use the glow of the model.")]
+    [SerializeField] Material oreStuds;
+    [Tooltip("Mines only: how many sparks each ore gives off per second. 0 for none.")]
+    [SerializeField, Range(0f, 3f)] float oreSparks = 0.6f;
+    [Tooltip("Tags for ore, such as Burning. A mine gives them to all its ore, an upgrader to ore that touches its beam. Sorting gates list every tag that an item uses.")]
+    [SerializeField] string[] oreTags = System.Array.Empty<string>();
+    [Tooltip("Upgraders only: Multiplier uses Value Multiplier, Additive uses Added Value, Stepped uses Added Value and Value Cap.")]
+    [SerializeField] UpgradeKind upgradeKind;
+    [Tooltip("Additive and Stepped upgraders only: how much value ore gains, per pass for Stepped.")]
+    [SerializeField, Min(0f)] double addedValue;
+    [Tooltip("Stepped upgraders only: ore that is worth this much or more gains nothing.")]
+    [SerializeField, Min(0f)] double valueCap;
+    [Tooltip("Multiplier upgraders only: multiplies the value of each ore, once per upgrader.")]
     [SerializeField, Min(0f)] double valueMultiplier = 2;
-    [Tooltip("Upgraders only: how many of this kind can raise the value of the same ore. Without a limit, a long row of one cheap upgrader would beat the whole shop.")]
+    [Tooltip("Upgraders only, but not Stepped ones, which have the cap instead: how many of this kind can raise the value of the same ore. Without a limit, a long row of one cheap upgrader would beat the whole shop.")]
     [SerializeField, Min(1)] int useLimit = 1;
     [Tooltip("Processors only: multiplies what an ore is worth when it is sold.")]
     [SerializeField, Min(0f)] double sellMultiplier = 1;
@@ -83,10 +126,23 @@ public class ItemDefinition : ScriptableObject
     public double OreValue => oreValue;
     public float SecondsPerOre => secondsPerOre;
     public Vector3 OreOutput => oreOutput;
+    public Material OreBody => oreBody;
+    public Material OreStuds => oreStuds;
+    public float OreSparks => oreSparks;
+    public IReadOnlyList<string> OreTags => oreTags;
+    public UpgradeKind UpgradeKind => upgradeKind;
+    public double AddedValue => addedValue;
+    public double ValueCap => valueCap;
     public double ValueMultiplier => valueMultiplier;
     public int UseLimit => useLimit;
     public double SellMultiplier => sellMultiplier;
 
+    /// Multiplier per unit: the ore value multiplier for each grid cell the item covers.
+    /// Null for items that don't multiply the value of ore.
+    public double? Mpu => itemTag == ItemTag.Upgrader && upgradeKind == UpgradeKind.Multiplier
+        ? valueMultiplier / (footprint.x * footprint.y) : null;
+
     /// Null when the item does not move ore.
     public float? ConveyorSpeed => hasConveyorSpeed ? conveyorSpeed : null;
+    public ConveyorKind ConveyorKind => itemTag == ItemTag.Conveyor ? conveyorKind : ConveyorKind.Plain;
 }

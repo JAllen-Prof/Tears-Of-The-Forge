@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -30,6 +31,8 @@ public class PlayerCamera : MonoBehaviour
     float pitch = 18f;
     bool bodyHidden;
     InputMode inputMode = InputMode.On;
+    // Whether the look button went down beside the menus instead of on them.
+    bool startedInWorld;
 
     public float Yaw { get; private set; }
     public bool IsFirstPerson => distance < FirstPersonDistance;
@@ -38,6 +41,9 @@ public class PlayerCamera : MonoBehaviour
     /// Lets a quick right-click mean something else than a drag.
     public float DragDistance { get; private set; }
 
+    /// Tells whether the cursor is on a menu. Dragging from there never turns the camera.
+    public Func<bool> IsPointerOverMenu { get; set; } = () => false;
+
     /// When off, looking and zooming stop.
     public InputMode InputMode
     {
@@ -45,7 +51,9 @@ public class PlayerCamera : MonoBehaviour
         set
         {
             inputMode = value;
-            if (value == InputMode.Off) SetDragging(false);
+            if (value != InputMode.Off) return;
+            startedInWorld = false;
+            SetDragging(false);
         }
     }
 
@@ -82,10 +90,12 @@ public class PlayerCamera : MonoBehaviour
         {
             DragDistance = 0f;
         }
-        SetDragging(lookHold.IsPressed());
+        if (lookHold.WasPressedThisFrame()) startedInWorld = inputMode == InputMode.On || !IsPointerOverMenu();
+        bool dragging = lookHold.IsPressed() && (inputMode == InputMode.On || startedInWorld);
+        SetDragging(dragging);
 
         bool fromPointer = look.activeControl?.device is Pointer;
-        if (fromPointer ? lookHold.IsPressed() : inputMode == InputMode.On)
+        if (fromPointer ? dragging : inputMode == InputMode.On)
         {
             if (fromPointer) DragDistance += look.ReadValue<Vector2>().magnitude;
 

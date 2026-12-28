@@ -11,12 +11,12 @@ public static class BeltMotion
     /// How quickly the floor stops something that comes off a belt. Higher is shorter.
     const float FloorGrip = 6f;
 
-    /// The new velocity of something lying on a moving belt.
-    public static Vector3 OnBelt(Vector3 velocity, Transform belt, float beltSpeed, float deltaTime)
+    /// The new velocity of something lying on a belt that moves in a direction.
+    public static Vector3 OnBelt(Vector3 velocity, Vector3 direction, float beltSpeed, float deltaTime)
     {
         // Half the belt's speed as a minimum, or something lying still would never start moving.
         float rate = Mathf.Max(velocity.magnitude, beltSpeed * 0.5f) / TurnDistance;
-        return Vector3.Lerp(velocity, belt.forward * beltSpeed, 1f - Mathf.Exp(-rate * deltaTime));
+        return Vector3.Lerp(velocity, direction * beltSpeed, 1f - Mathf.Exp(-rate * deltaTime));
     }
 
     /// The new velocity of something sliding over a floor that doesn't move.

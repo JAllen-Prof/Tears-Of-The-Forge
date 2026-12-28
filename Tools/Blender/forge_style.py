@@ -14,6 +14,7 @@ PALETTE = {
     "M_Stone": "4A4C5C", "M_BuildGrid": "3B4252", "M_Glow_Ember": "FF6A1F",
     "M_Glow_Frost": "4FD8FF", "M_Glow_Verdant": "3DFF6E",
     "M_Glow_Arcane": "B44CFF", "M_Glow_Crimson": "FF2A3C",
+    "M_Beam_Ember": "FF6A1F", "M_Beam_Frost": "4FD8FF", "M_Beam_Verdant": "3DFF6E", "M_Beam_Arcane": "B44CFF",
 }
 
 

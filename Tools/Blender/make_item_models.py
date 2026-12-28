@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils.kdtree import KDTree
 from forge_style import reset, join, export, find_flicker
-from item_shapes import ITEMS, MINES, ore
+from item_shapes import ITEMS, MINES, UPGRADERS, ore
 
 
 def check_symmetry(obj):
@@ -32,6 +32,11 @@ def make(build, path):
     reset()
     build()
     check_flicker(build.__name__)
+    beams = sum(o.get("object") == "beam" for o in bpy.data.objects)
+    if beams != (build in UPGRADERS):
+        sys.exit(f"{build.__name__} has {beams} upgrade beams. Upgraders need exactly one, other items none.")
+    if any(o.get("object") == "beam" for o in bpy.data.objects) and not any(o.get("object") == "lip" for o in bpy.data.objects):
+        sys.exit(f"{build.__name__} has no lip, so its direction can't be seen. Make its belt with belt().")
     # Parts can ask to stay a separate object, like the walls of a belt.
     groups = {}
     for part in [o for o in bpy.data.objects if o.type == "MESH"]:
@@ -42,10 +47,10 @@ def make(build, path):
     export(path)
 
 
-only = os.environ.get("ONLY", "").split()  # Names of items, to skip the rest.
+only = os.environ.get("ONLY", "").split()  # Names of items, or ore, to skip the rest.
 for item in ITEMS:
     if only and item.__name__ not in only:
         continue
     make(item, os.path.join("Items", item.__name__ + ".fbx"))
-if not only:
+if not only or "ore" in only:
     make(ore, "Ore.fbx")

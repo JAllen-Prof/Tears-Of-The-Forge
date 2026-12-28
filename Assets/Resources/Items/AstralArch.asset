@@ -24,12 +24,20 @@ MonoBehaviour:
   footprint: {x: 10, y: 10}
   hasConveyorSpeed: 1
   conveyorSpeed: 8
+  conveyorKind: 0
   oreValue: 5
   secondsPerOre: 2
   oreOutput: {x: 0, y: 1.2, z: 2}
+  oreBody: {fileID: 0}
+  oreStuds: {fileID: 0}
+  oreSparks: 0.6
+  oreTags: []
+  upgradeKind: 0
+  addedValue: 0
+  valueCap: 0
   valueMultiplier: 2
   useLimit: 2
   sellMultiplier: 1
   alwaysOwned: 0
   soldInShop: 1
-  shopPrice: 3600000000
+  shopPrice: 7200000000

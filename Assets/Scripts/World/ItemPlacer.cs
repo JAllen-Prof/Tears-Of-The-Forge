@@ -244,7 +244,7 @@ public class ItemPlacer
     {
         while (previews.Count < spots.Count)
         {
-            previews.Add(new PlacementPreview(factory, Item != null ? Item : moving[previews.Count].Item));
+            previews.Add(new PlacementPreview(factory, Item != null ? Item : moving[previews.Count].Item, validMaterial));
         }
         for (int i = 0; i < previews.Count; i++)
         {

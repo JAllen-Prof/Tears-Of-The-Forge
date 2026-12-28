@@ -24,12 +24,20 @@ MonoBehaviour:
   footprint: {x: 10, y: 10}
   hasConveyorSpeed: 0
   conveyorSpeed: 0
+  conveyorKind: 0
   oreValue: 450
   secondsPerOre: 0.8
   oreOutput: {x: 0, y: 4.6, z: 6}
+  oreBody: {fileID: 2100000, guid: 19224340d1a3b764ca529e3cbd219bd6, type: 2}
+  oreStuds: {fileID: 2100000, guid: 969e3c8a64633c24f9c0c78d62ed30fb, type: 2}
+  oreSparks: 0.6
+  oreTags: []
+  upgradeKind: 0
+  addedValue: 0
+  valueCap: 0
   valueMultiplier: 2
   useLimit: 1
   sellMultiplier: 1
   alwaysOwned: 0
   soldInShop: 1
-  shopPrice: 11000000000
+  shopPrice: 22000000000
