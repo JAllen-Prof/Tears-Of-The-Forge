@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:VisualElement class="details">
+    <ui:Label name="detailsPlaceholder" text="Nothing selected." class="hint" />
+    <ui:VisualElement name="detailsContent">
+      <ui:VisualElement class="details__top">
+        <ui:VisualElement class="details__picture">
+          <TierPicture name="detailsIcon" class="details__icon" />
+          <ui:Label name="detailsCount" class="details__count" />
+        </ui:VisualElement>
+        <ui:VisualElement class="details__facts">
+          <ui:Label name="detailsName" class="details__name" />
+          <ui:Label name="detailsTier" class="details__tier tier-fill" />
+          <ui:VisualElement class="stat">
+            <ui:Label text="Tag" class="stat__label" />
+            <ui:Label name="detailsTag" class="stat__value stat__value--tier" />
+          </ui:VisualElement>
+          <ui:VisualElement class="stat">
+            <ui:Label text="Size" class="stat__label" />
+            <ui:Label name="detailsSize" class="stat__value" />
+          </ui:VisualElement>
+          <ui:VisualElement class="stat">
+            <ui:Label text="Conveyor speed" class="stat__label" />
+            <ui:Label name="detailsSpeed" class="stat__value" />
+          </ui:VisualElement>
+          <ui:VisualElement name="detailsStats" class="details__stats" />
+        </ui:VisualElement>
+      </ui:VisualElement>
+      <ui:Label name="detailsDescription" class="details__description" />
+      <ui:Button name="detailsAction" class="button details__action" />
+    </ui:VisualElement>
+    <ui:Label name="detailsMessage" class="message" />
+  </ui:VisualElement>
+</ui:UXML>

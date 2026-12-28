@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f6502ba1e358334490d76ffeb62dba6, type: 3}
+  m_Name: SparkArch
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: spark_arch
+  displayName: Spark Arch
+  itemTag: 2
+  tier: 1
+  description: A dark, buttressed gate with a brass keystone and jagged sparks along
+    its lintel.
+  icon: {fileID: 2800000, guid: e5abf83e1c772974aaf5b667d55e6c4d, type: 3}
+  model: {fileID: 919132149155446097, guid: 79180e4e777cf4c4dacb1d9b2c0f3ee6, type: 3}
+  placeholderStats: 1
+  footprint: {x: 4, y: 2}
+  hasConveyorSpeed: 1
+  conveyorSpeed: 2
+  oreValue: 5
+  secondsPerOre: 2
+  oreOutput: {x: 0, y: 1.2, z: 2}
+  valueMultiplier: 2
+  useLimit: 2
+  sellMultiplier: 1
+  alwaysOwned: 0
+  soldInShop: 1
+  shopPrice: 2500

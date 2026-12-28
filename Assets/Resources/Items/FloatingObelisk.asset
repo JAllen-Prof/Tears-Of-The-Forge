@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f6502ba1e358334490d76ffeb62dba6, type: 3}
+  m_Name: FloatingObelisk
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: floating_obelisk
+  displayName: Floating Obelisk
+  itemTag: 4
+  tier: 4
+  description: A cracked black obelisk that hovers over its base, with loose stones
+    around it.
+  icon: {fileID: 2800000, guid: b5e94fd766243e3479ffed8e7af758b7, type: 3}
+  model: {fileID: 919132149155446097, guid: dc7b947917d61974fac77edf90c76e14, type: 3}
+  placeholderStats: 1
+  footprint: {x: 4, y: 4}
+  hasConveyorSpeed: 0
+  conveyorSpeed: 0
+  oreValue: 5
+  secondsPerOre: 2
+  oreOutput: {x: 0, y: 1.2, z: 2}
+  valueMultiplier: 2
+  useLimit: 1
+  sellMultiplier: 1
+  alwaysOwned: 0
+  soldInShop: 1
+  shopPrice: 200000000

@@ -1,0 +1,370 @@
+:root {
+    --panel: rgba(24, 26, 34, 0.94);
+    --plate: rgb(48, 51, 61);
+    --plate-light: rgb(66, 71, 86);
+    --edge: rgb(124, 132, 148);
+    --text: rgb(232, 234, 242);
+    --text-dim: rgb(166, 172, 190);
+    --ember: rgb(255, 106, 31);
+    /* Corners: panels, buttons and boxes, small parts. */
+    --round-large: 20px;
+    --round: 12px;
+    --round-small: 8px;
+}
+
+.screen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: var(--text);
+    font-size: 26px;
+}
+
+.screen--dimmed { background-color: rgba(12, 12, 22, 0.6); }
+
+.hidden { display: none; }
+
+/* Opening a menu: a short slide and fade with a firm stop. UIMotion adds and removes .opening. */
+.screen, .center, .side, .panel, .notice {
+    transition-property: opacity, translate;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
+}
+
+.opening { opacity: 0; transition-duration: 0s; }
+
+.opening .panel, .panel.opening, .side.opening { translate: 0 18px; transition-duration: 0s; }
+
+.fill { flex-grow: 1; }
+
+.side {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: flex-start;
+    padding-left: 140px;
+}
+
+.center {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+}
+
+.title {
+    font-size: 96px;
+    letter-spacing: 6px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+}
+
+.title-small {
+    font-size: 34px;
+    letter-spacing: 12px;
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+}
+
+.ember-line {
+    width: 220px;
+    height: 6px;
+    margin-top: 20px;
+    margin-bottom: 44px;
+    background-color: var(--ember);
+    border-radius: 3px;
+}
+
+.panel {
+    padding: 40px 48px;
+    background-color: var(--panel);
+    border-width: 2px;
+    border-color: var(--plate-light);
+    border-radius: var(--round-large);
+}
+
+.panel__title {
+    font-size: 44px;
+    letter-spacing: 4px;
+    -unity-font-style: bold;
+    margin-bottom: 24px;
+}
+
+.settings { width: 1020px; }
+
+.button {
+    width: 380px;
+    height: 72px;
+    margin: 0 0 14px 0;
+    padding-left: 28px;
+    -unity-text-align: middle-left;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--text);
+    background-color: var(--plate);
+    border-radius: var(--round);
+    border-width: 2px;
+    border-color: var(--plate-light);
+    transition-duration: 0.12s;
+}
+
+.button:hover, .button:focus {
+    background-color: var(--plate-light);
+    border-color: var(--ember);
+    padding-left: 40px;
+}
+
+/* Pressing answers at once; only letting go fades. */
+.button:active { background-color: var(--ember); transition-duration: 0s; }
+
+.row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 58px;
+    border-bottom-width: 1px;
+    border-color: var(--plate);
+}
+
+.row--first {
+    margin-bottom: 16px;
+    border-color: var(--ember);
+}
+
+.row__control {
+    flex-direction: row;
+    align-items: center;
+}
+
+.row__value {
+    width: 200px;
+    -unity-text-align: middle-center;
+}
+
+.row__arrow {
+    width: 46px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--text);
+    background-color: var(--plate);
+    border-radius: var(--round-small);
+    border-width: 2px;
+    border-color: var(--plate-light);
+    transition-duration: 0.12s;
+}
+
+.row__arrow:hover, .row__arrow:focus { border-color: var(--ember); }
+
+.row__arrow:active { background-color: var(--ember); transition-duration: 0s; }
+
+.settings__footer {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 28px;
+}
+
+.hint {
+    flex-shrink: 1;
+    font-size: 20px;
+    color: var(--text-dim);
+    white-space: normal;
+}
+
+.settings__back {
+    width: 220px;
+    margin-bottom: 0;
+}
+
+.fps {
+    position: absolute;
+    right: 20px;
+    top: 16px;
+    padding: 6px 12px;
+    font-size: 22px;
+    color: var(--text);
+    background-color: rgba(24, 26, 34, 0.7);
+    border-radius: var(--round-small);
+}
+
+/* Settings tabs */
+
+.settings__header { flex-direction: row; align-items: center; margin-bottom: 20px; }
+
+.settings__title { flex-grow: 1; margin-bottom: 0; }
+
+/* One height for all tabs, so switching never moves the panel. */
+.settings__page { height: 550px; }
+
+.settings__reset { width: 330px; margin: 0 14px 0 0; }
+
+.tab {
+    height: 52px;
+    margin: 0 0 0 10px;
+    padding: 0 22px;
+    font-size: 21px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    background-color: var(--plate);
+    border-radius: var(--round);
+    border-width: 2px;
+    border-color: var(--plate-light);
+    transition-duration: 0.12s;
+}
+
+.tab:hover, .tab:focus { color: var(--text); background-color: var(--plate-light); }
+
+.tab:active { background-color: var(--ember); transition-duration: 0s; }
+
+.tab--open { color: var(--text); border-color: var(--ember); }
+
+.control-options { flex-shrink: 0; margin-bottom: 8px; padding-right: 22px; }
+
+.row--head { height: 40px; padding-right: 22px; font-size: 19px; color: var(--text-dim); }
+
+.binding-head { width: 250px; margin-left: 10px; -unity-text-align: middle-center; }
+
+.binding {
+    width: 250px;
+    height: 44px;
+    margin: 0 0 0 10px;
+    padding: 0;
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: var(--text);
+    background-color: var(--plate);
+    border-radius: var(--round-small);
+    border-width: 2px;
+    border-color: var(--plate-light);
+    transition-duration: 0.12s;
+}
+
+.binding:hover, .binding:focus { border-color: var(--ember); }
+
+.binding:active { background-color: var(--ember); transition-duration: 0s; }
+
+/* Covers the settings while waiting for a new key. */
+.rebind {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: center;
+    background-color: rgb(24, 26, 34);
+    border-radius: var(--round-large);
+}
+
+.rebind .hint { margin-top: 16px; }
+
+/* Scroll bars */
+
+.unity-scroll-view .unity-scroller--vertical {
+    width: 12px;
+    margin-left: 10px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: rgb(24, 26, 34);
+}
+
+.unity-scroll-view .unity-scroller--vertical > .unity-scroller__low-button,
+.unity-scroll-view .unity-scroller--vertical > .unity-scroller__high-button { display: none; }
+
+.unity-scroll-view .unity-scroller--vertical > .unity-scroller__slider { margin: 0; }
+
+.unity-scroll-view .unity-scroller--vertical .unity-base-slider__tracker {
+    border-width: 0;
+    border-radius: 6px;
+    background-color: rgb(24, 26, 34);
+}
+
+.unity-scroll-view .unity-scroller--vertical .unity-base-slider__dragger {
+    left: 0;
+    width: 12px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: var(--edge);
+}
+
+.unity-scroll-view .unity-scroller--vertical .unity-base-slider__dragger:hover { background-color: var(--ember); }
+
+/* Text fields */
+
+.field { height: 54px; margin: 6px 0 20px 0; }
+
+.field > .unity-base-text-field__input {
+    padding: 0 16px;
+    font-size: 26px;
+    color: var(--text);
+    background-color: rgb(24, 26, 34);
+    border-radius: var(--round-small);
+    border-width: 2px;
+    border-color: var(--plate-light);
+}
+
+.field:focus > .unity-base-text-field__input { border-color: var(--ember); }
+
+/* Save slots */
+
+.slots { width: 1300px; }
+
+.slots__new { width: 330px; height: 56px; margin: 0; font-size: 22px; }
+
+.slots__new:disabled { opacity: 0.5; }
+
+.slots__body { flex-direction: row; height: 570px; }
+
+.slots__list { flex-grow: 1; flex-basis: 0; }
+
+.slots__details { width: 440px; margin-left: 36px; }
+
+.slot {
+    flex-direction: row;
+    align-items: center;
+    height: 51px;
+    margin: 0 0 6px 0;
+    padding: 0 20px;
+    font-size: 24px;
+    color: var(--text);
+    background-color: var(--plate);
+    border-radius: var(--round);
+    border-width: 2px;
+    border-color: var(--plate-light);
+    transition-duration: 0.12s;
+}
+
+.slot:hover, .slot:focus { background-color: var(--plate-light); }
+
+.slot:active { background-color: var(--ember); transition-duration: 0s; }
+
+.slot--selected { background-color: var(--plate-light); border-color: var(--ember); }
+
+.slot--empty { color: var(--text-dim); }
+
+.slot__number { width: 44px; color: var(--text-dim); -unity-text-align: middle-left; }
+
+.slot__name { flex-grow: 1; flex-basis: 0; -unity-text-align: middle-left; overflow: hidden; text-overflow: ellipsis; }
+
+.slot__mode { width: 110px; font-size: 20px; -unity-text-align: middle-left; }
+
+.slot__time { width: 120px; font-size: 20px; -unity-text-align: middle-right; }
+
+.slots__name { margin-bottom: 14px; font-size: 32px; -unity-font-style: bold; white-space: normal; }
+
+.slots__text { margin-bottom: 26px; font-size: 22px; color: var(--text-dim); white-space: normal; }
+
+.slots__button { width: auto; height: 62px; font-size: 24px; }
+
+.slots__modes { flex-direction: row; margin: 6px 0 12px 0; }
+
+.slots__modes > .tab { flex-grow: 1; flex-basis: 0; margin: 0 8px 0 0; padding: 0; }
+
+.pause__title { margin-bottom: 4px; }
+
+.pause__info { margin-bottom: 24px; }

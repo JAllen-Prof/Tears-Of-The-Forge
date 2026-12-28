@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:Style src="Menu.uss" />
+  <ui:VisualElement name="settingsPanel" class="panel settings">
+    <ui:VisualElement class="settings__header">
+      <ui:Label text="SETTINGS" class="panel__title settings__title" />
+      <ui:Button name="gameTab" text="GAME" class="tab" />
+      <ui:Button name="performanceTab" text="PERFORMANCE" class="tab" />
+      <ui:Button name="audioTab" text="AUDIO" class="tab" />
+      <ui:Button name="controlsTab" text="CONTROLS" class="tab" />
+    </ui:VisualElement>
+    <ui:VisualElement class="settings__page">
+      <ui:VisualElement name="gamePage" />
+      <ui:VisualElement name="performancePage" class="hidden" />
+      <ui:VisualElement name="audioPage" class="hidden" />
+      <ui:VisualElement name="controlsPage" class="fill hidden">
+        <ui:VisualElement name="controlOptions" class="control-options" />
+        <ui:VisualElement class="row row--head">
+          <ui:Label text="Control" />
+          <ui:VisualElement class="row__control">
+            <ui:Label text="Keyboard and mouse" class="binding-head" />
+            <ui:Label text="Gamepad" class="binding-head" />
+          </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:ScrollView name="controls" class="fill" horizontal-scroller-visibility="Hidden" mouse-wheel-scroll-size="40">
+          <ui:VisualElement name="controlRows" />
+        </ui:ScrollView>
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement class="settings__footer">
+      <ui:Label text="Changes save automatically." class="hint" />
+      <ui:VisualElement class="row__control">
+        <ui:Button name="resetControls" text="RESET CONTROLS" class="button settings__reset hidden" />
+        <ui:Button name="back" text="BACK" class="button settings__back" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="rebindPrompt" class="rebind hidden" focusable="true">
+      <ui:Label name="rebindTitle" class="panel__title" />
+      <ui:Label name="rebindHint" />
+      <ui:Label text="Press Esc to keep the old one." class="hint" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:Template name="Settings" src="Settings.uxml" />
+  <ui:Style src="Menu.uss" />
+  <ui:VisualElement name="root" class="fill" picking-mode="Ignore">
+    <ui:Label name="fps" class="fps hidden" picking-mode="Ignore" />
+    <ui:VisualElement name="screen" class="screen screen--dimmed hidden">
+      <ui:VisualElement name="home" class="center">
+        <ui:VisualElement class="panel">
+          <ui:Label text="PAUSED" class="panel__title pause__title" />
+          <ui:Label name="slotInfo" class="hint pause__info" />
+          <ui:Button name="resume" text="RESUME" class="button" />
+          <ui:Button name="settings" text="SETTINGS" class="button" />
+          <ui:Button name="mainMenu" text="MAIN MENU" class="button" />
+        </ui:VisualElement>
+      </ui:VisualElement>
+      <ui:VisualElement name="settingsPage" class="center hidden">
+        <ui:Instance template="Settings" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f6502ba1e358334490d76ffeb62dba6, type: 3}
+  m_Name: QuickConveyor
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: quick_conveyor
+  displayName: Quick Conveyor
+  itemTag: 0
+  tier: 1
+  description: Dark iron walls capped with brass, and three ember arrows in a hurry.
+  icon: {fileID: 2800000, guid: be340a6b8bbe7a0499aa2a6180f0c101, type: 3}
+  model: {fileID: 919132149155446097, guid: fb16c0492e447394b989676dff02a68e, type: 3}
+  placeholderStats: 1
+  footprint: {x: 2, y: 2}
+  hasConveyorSpeed: 1
+  conveyorSpeed: 4
+  oreValue: 5
+  secondsPerOre: 2
+  oreOutput: {x: 0, y: 1.2, z: 2}
+  valueMultiplier: 2
+  useLimit: 1
+  sellMultiplier: 1
+  alwaysOwned: 0
+  soldInShop: 1
+  shopPrice: 400

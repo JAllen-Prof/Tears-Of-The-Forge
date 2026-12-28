@@ -1,0 +1,59 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:Template name="Settings" src="Settings.uxml" />
+  <ui:Style src="Menu.uss" />
+  <ui:VisualElement name="screen" class="screen">
+    <ui:VisualElement name="home" class="side">
+      <ui:Label text="TEARS OF THE" class="title-small" />
+      <ui:Label text="FORGE" class="title" />
+      <ui:VisualElement class="ember-line" />
+      <ui:Button name="play" text="PLAY" class="button" />
+      <ui:Button name="settings" text="SETTINGS" class="button" />
+      <ui:Button name="quit" text="QUIT" class="button" />
+    </ui:VisualElement>
+    <ui:VisualElement name="slotsPage" class="center hidden">
+      <ui:VisualElement class="panel slots">
+        <ui:VisualElement class="settings__header">
+          <ui:Label text="SAVES" class="panel__title settings__title" />
+          <ui:Button name="newGame" class="button slots__new" />
+        </ui:VisualElement>
+        <ui:VisualElement class="slots__body">
+          <ui:ScrollView name="slotList" class="slots__list" horizontal-scroller-visibility="Hidden" mouse-wheel-scroll-size="40" />
+          <ui:VisualElement class="slots__details">
+            <ui:VisualElement name="slotInfo">
+              <ui:Label name="slotName" class="slots__name" />
+              <ui:Label name="slotStats" class="slots__text" />
+              <ui:Button name="load" text="PLAY" class="button slots__button" />
+              <ui:Button name="rename" text="RENAME" class="button slots__button" />
+              <ui:Button name="delete" text="DELETE" class="button slots__button" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slotEdit" class="hidden">
+              <ui:Label name="editTitle" class="slots__name" />
+              <ui:Label text="Name" class="hint" />
+              <ui:TextField name="nameField" class="field" />
+              <ui:VisualElement name="modeChoice">
+                <ui:Label text="Game mode. It can't be changed later." class="hint" />
+                <ui:VisualElement name="modes" class="slots__modes" />
+                <ui:Label name="modeDescription" class="slots__text" />
+              </ui:VisualElement>
+              <ui:Button name="confirmEdit" class="button slots__button" />
+              <ui:Button name="cancelEdit" text="CANCEL" class="button slots__button" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slotDelete" class="hidden">
+              <ui:Label text="DELETE THIS SAVE?" class="slots__name" />
+              <ui:Label name="deleteText" class="slots__text" />
+              <ui:Button name="keep" text="KEEP IT" class="button slots__button" />
+              <ui:Button name="confirmDelete" text="DELETE FOREVER" class="button slots__button" />
+            </ui:VisualElement>
+          </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="settings__footer">
+          <ui:Label text="Progress saves automatically while you play." class="hint" />
+          <ui:Button name="slotsBack" text="BACK" class="button settings__back" />
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="settingsPage" class="center hidden">
+      <ui:Instance template="Settings" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

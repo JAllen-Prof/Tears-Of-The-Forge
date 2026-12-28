@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f6502ba1e358334490d76ffeb62dba6, type: 3}
+  m_Name: BloomMine
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: bloom_mine
+  displayName: Bloom Mine
+  itemTag: 1
+  tier: 3
+  description: A thorny three-storey tower that opens into jagged black petals around
+    a green bud.
+  icon: {fileID: 2800000, guid: 8d6729f0731e8af4680c23b743a4cd7c, type: 3}
+  model: {fileID: 919132149155446097, guid: d4525cf5fc111ea4b981dec126152fd5, type: 3}
+  placeholderStats: 1
+  footprint: {x: 6, y: 6}
+  hasConveyorSpeed: 0
+  conveyorSpeed: 0
+  oreValue: 80
+  secondsPerOre: 1.3
+  oreOutput: {x: 0, y: 2.8, z: 4}
+  valueMultiplier: 2
+  useLimit: 1
+  sellMultiplier: 1
+  alwaysOwned: 0
+  soldInShop: 1
+  shopPrice: 4700000

@@ -1,0 +1,148 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:Template name="ItemDetails" src="ItemDetails.uxml" />
+  <ui:Style src="Menu.uss" />
+  <ui:Style src="Items.uss" />
+  <ui:VisualElement name="root" class="fill" picking-mode="Ignore">
+
+    <ui:VisualElement name="keyHints" class="key-hints" picking-mode="Ignore">
+      <ui:Label name="inventoryKey" class="key-hint" picking-mode="Ignore" />
+      <ui:Label name="shopKey" class="key-hint" picking-mode="Ignore" />
+      <ui:Label name="indexKey" class="key-hint" picking-mode="Ignore" />
+      <ui:Label name="lookKey" class="key-hint key-hint--small" picking-mode="Ignore" />
+    </ui:VisualElement>
+
+    <ui:VisualElement name="inventoryScreen" class="panel dock dock--left hidden">
+      <ui:VisualElement class="item-screen__header">
+        <ui:Label text="INVENTORY" class="panel__title" />
+        <ui:Button name="filters" class="button button--small filter-toggle" />
+        <ui:Button name="close" text="CLOSE" class="button button--small" />
+      </ui:VisualElement>
+      <ui:Label name="empty" class="empty hidden" />
+      <ui:Label name="noMatch" text="Nothing matches these filters." class="empty hidden" />
+      <ui:ScrollView name="grid" mouse-wheel-scroll-size="100" class="fill" horizontal-scroller-visibility="Hidden">
+        <ui:VisualElement name="cards" class="cards" />
+      </ui:ScrollView>
+      <ui:Instance template="ItemDetails" class="dock__details" />
+    </ui:VisualElement>
+
+    <ui:VisualElement name="shopScreen" class="panel dock dock--right hidden">
+      <ui:VisualElement class="item-screen__header">
+        <ui:Label text="SHOP" class="panel__title" />
+        <ui:Button name="filters" class="button button--small filter-toggle" />
+        <ui:Button name="close" text="CLOSE" class="button button--small" />
+      </ui:VisualElement>
+      <ui:VisualElement class="shop">
+        <ui:VisualElement class="shop__left">
+          <ui:Label name="detailsPlaceholder" text="Nothing selected." class="hint" />
+          <ui:VisualElement name="detailsContent" class="shop__item">
+            <ui:VisualElement class="shop__picture">
+              <TierPicture name="detailsIcon" class="shop__icon" />
+              <ui:Label name="detailsCount" class="shop__count" />
+            </ui:VisualElement>
+            <ui:Label name="detailsName" class="shop__name" />
+            <ui:Label name="detailsTier" class="details__tier tier-fill" />
+            <ui:VisualElement class="shop__box shop__box--description">
+              <ui:Label text="DESCRIPTION" class="shop__caption" />
+              <ui:Label name="detailsDescription" class="shop__description" />
+            </ui:VisualElement>
+            <ui:VisualElement name="detailsStats" class="shop__box shop__stats" />
+            <ui:VisualElement class="shop__box shop__price">
+              <ui:Label text="PRICE" class="shop__caption" />
+              <ui:Label name="price" class="shop__price-value" />
+            </ui:VisualElement>
+            <ui:Button name="showInIndex" text="ITEM INDEX" class="button button--small shop__index" />
+            <ui:VisualElement class="shop__amount">
+              <ui:IntegerField name="amount" value="1" class="field shop__amount-field" />
+              <ui:Button name="less" text="−" class="step step--less" />
+              <ui:Button name="more" text="+" class="step step--more" />
+            </ui:VisualElement>
+            <ui:Button name="detailsAction" class="button button--small shop__buy" />
+          </ui:VisualElement>
+          <ui:Label name="detailsMessage" class="message shop__message" />
+        </ui:VisualElement>
+        <ui:VisualElement class="shop__right">
+          <ui:VisualElement name="tabs" class="tabs" />
+          <ui:TextField name="search" placeholder-text="Search..." class="field search" />
+          <ui:Label name="noMatch" text="Nothing matches." class="empty hidden" />
+          <ui:ScrollView name="grid" mouse-wheel-scroll-size="100" class="fill" horizontal-scroller-visibility="Hidden">
+            <ui:VisualElement name="cards" class="cards tiles" />
+          </ui:ScrollView>
+          <ui:VisualElement class="upgrade">
+            <ui:VisualElement class="upgrade__text">
+              <ui:Label text="BASEPLATE" class="upgrade__title" />
+              <ui:Label name="upgradeInfo" class="upgrade__info" />
+            </ui:VisualElement>
+            <ui:Button name="upgradeButton" class="button button--small upgrade__button" />
+          </ui:VisualElement>
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:ScrollView name="inventoryFilters" mouse-wheel-scroll-size="100" class="popout popout--left hidden" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" />
+    <ui:ScrollView name="shopFilters" mouse-wheel-scroll-size="100" class="popout popout--right hidden" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" />
+
+    <ui:VisualElement name="indexScreen" class="screen screen--dimmed item-screen hidden">
+      <ui:VisualElement class="panel index-list">
+        <ui:VisualElement class="item-screen__header">
+          <ui:Label text="INDEX" class="panel__title" />
+          <ui:Label name="progress" class="hint" />
+        </ui:VisualElement>
+        <ui:TextField name="search" placeholder-text="Search..." class="field search" />
+        <ui:VisualElement name="tagFilter" class="filter">
+          <ui:Label text="Tag" class="filter__label" />
+          <ui:Button name="previous" text="&lt;" class="row__arrow" />
+          <ui:Label name="value" class="row__value" />
+          <ui:Button name="next" text="&gt;" class="row__arrow" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tierFilter" class="filter">
+          <ui:Label text="Tier" class="filter__label" />
+          <ui:Button name="previous" text="&lt;" class="row__arrow" />
+          <ui:Label name="value" class="row__value" />
+          <ui:Button name="next" text="&gt;" class="row__arrow" />
+        </ui:VisualElement>
+        <ui:Label name="empty" text="No items match." class="empty hidden" />
+        <ui:ScrollView name="grid" mouse-wheel-scroll-size="100" class="fill index-list__grid" horizontal-scroller-visibility="Hidden">
+          <ui:VisualElement name="cards" class="cards tiles" />
+        </ui:ScrollView>
+      </ui:VisualElement>
+      <ui:VisualElement name="inspect" class="inspect">
+        <ui:VisualElement class="panel inspect__main">
+          <ui:VisualElement class="item-screen__header">
+            <ui:Label name="inspectTitle" class="panel__title" />
+            <ui:Button name="close" text="CLOSE" class="button button--small" />
+          </ui:VisualElement>
+          <ui:ScrollView name="stats" mouse-wheel-scroll-size="100" class="fill" horizontal-scroller-visibility="Hidden" />
+        </ui:VisualElement>
+        <ui:VisualElement class="panel inspect__card">
+          <TierPicture name="inspectIcon" class="inspect__icon" />
+          <ui:Label name="inspectName" class="inspect__name" />
+          <ui:Label name="inspectTier" class="details__tier tier-fill" />
+          <ui:Label name="inspectTag" class="inspect__strip" />
+          <ui:VisualElement class="inspect__strip">
+            <ui:Label text="Item Size" class="inspect__strip-title" />
+            <ui:Label name="inspectSize" />
+          </ui:VisualElement>
+          <ui:VisualElement class="fill" />
+          <ui:Label name="inspectStatus" class="inspect__status" />
+        </ui:VisualElement>
+      </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="itemMenu" class="panel item-menu hidden">
+      <ui:Label name="itemMenuTitle" class="item-menu__title" />
+      <ui:Button name="menuMove" text="MOVE" class="button item-menu__button" />
+      <ui:Button name="menuPickUp" text="PICK UP" class="button item-menu__button" />
+      <ui:Button name="menuBuy" class="button item-menu__button" />
+      <ui:Button name="menuSell" class="button item-menu__button" />
+    </ui:VisualElement>
+
+    <ui:VisualElement class="bottom-bar" picking-mode="Ignore">
+      <ui:Label name="notice" class="notice hidden" picking-mode="Ignore" />
+      <ui:Label name="placeHint" class="notice notice--hint hidden" picking-mode="Ignore" />
+    </ui:VisualElement>
+
+    <ui:VisualElement class="money-bar" picking-mode="Ignore">
+      <ui:Label name="money" class="money" picking-mode="Ignore" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>
