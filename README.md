@@ -3,7 +3,7 @@
 A factory builder set on the workshop floor of a giant. You play a small automaton, mine ore, carry it on belts, raise its value with
 machines and sell it, until your first few blocks have grown into towering monoliths.
 
-This project is made with an AI assistant, this project will never be sold for monetary gain and is simply used as a learning device and for fun, all music, concepts and balancing are done by a human and everything is tested.
+This project is made with an AI assistant, this project will never be sold for monetary gain and is simply used as a learning device and for fun. The large majority of all music, concepts and balancing are done by a human and everything is tested.
 
 Made with Unity 6 and the Universal Render Pipeline. The game is in development, and its numbers are still being balanced.
 
