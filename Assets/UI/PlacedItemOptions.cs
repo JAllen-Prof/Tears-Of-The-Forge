@@ -1,18 +1,19 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-/// The choices of one placed item in its menu: the colour of a teleporter, or when and where a gate pushes ore.
+/// The choices of one placed item in its menu: the colour of a teleporter as swatches, or when and where a gate pushes ore
+/// as fields to type in. What is typed counts after Enter or when the field is left; Escape drops it.
 public class PlacedItemOptions
 {
     const int MaxPasses = 50;
     // The values a sorting gate can test for are these, times 1, 10, 100 and so on.
     static readonly double[] ValueSteps = { 1, 1.5, 2, 3, 4, 5, 6, 8 };
-    const int MaxValuePower = 15;
-    // Holding an arrow down repeats it, in milliseconds.
-    const long RepeatDelay = 400;
-    const long RepeatInterval = 90;
+    const int MaxValuePower = 20;
+    // Stands for $0 in the save, where 0 itself means the default.
+    const double Nothing = 1e-9;
 
     readonly VisualElement box;
     readonly Action<PlacedItem, Action<PlacedRecord>> change;
@@ -38,13 +39,13 @@ public class PlacedItemOptions
                 AddColors();
                 break;
             case ConveyorKind.CountGate:
-                AddStepper("optionEvery", "Push every", () => Passes(target.Record.Every),
+                AddField("optionEvery", "Push every", "passes", () => target.Record.Every.ToString(), ReadEvery,
                     (r, step) => r.every = Mathf.Clamp(r.Every + step, 1, MaxPasses));
                 AddSide();
                 break;
             case ConveyorKind.SortingGate:
-                AddStepper("optionValue", "Push from", () => target.Record.MinValue is double value ? ItemText.Money(value) : "Off", StepValue);
-                AddStepper("optionTag", "Or with tag", () => string.IsNullOrEmpty(target.Record.tag) ? "None" : target.Record.tag, StepTag)
+                AddField("optionValue", "Push from", "", () => target.Record.MinValue is double value ? ItemText.Money(value) : "Off", ReadValue, StepValue);
+                AddField("optionTag", "Or with tag", "", () => string.IsNullOrEmpty(target.Record.tag) ? "None" : target.Record.tag, ReadTag, StepTag)
                     .SetEnabled(ItemCatalog.OreTags.Count > 0);
                 AddSide();
                 break;
@@ -58,10 +59,10 @@ public class PlacedItemOptions
         foreach (Action refresh in refreshers) refresh();
     }
 
-    void Apply(Action<PlacedRecord> choice)
+    void Apply(PlacedItem item, Action<PlacedRecord> choice)
     {
-        change(target, choice);
-        Refresh();
+        change(item, choice);
+        if (item == target) Refresh();
     }
 
     void AddColors()
@@ -75,7 +76,7 @@ public class PlacedItemOptions
         for (int i = 0; i < Channels.All.Count; i++)
         {
             int channel = i;
-            var swatch = new Button(() => Apply(r => r.channel = channel)) { name = "color" + Channels.All[i].name };
+            var swatch = new Button(() => Apply(target, r => r.channel = channel)) { name = "color" + Channels.All[i].name };
             swatch.AddToClassList("swatch");
             var color = new VisualElement { pickingMode = PickingMode.Ignore };
             color.AddToClassList("swatch__color");
@@ -87,42 +88,100 @@ public class PlacedItemOptions
         refreshers.Add(() => title.text = "Color: " + Channels.All[target.Record.Channel].name);
     }
 
-    void AddSide() => AddStepper("optionSide", "Push to", () => target.Record.pushLeft ? "Left" : "Right", (r, _) => r.pushLeft = !r.pushLeft);
+    void AddSide() => AddField("optionSide", "Push to", "", () => target.Record.pushLeft ? "Left" : "Right", ReadSide, (r, _) => r.pushLeft = !r.pushLeft);
 
-    VisualElement AddStepper(string name, string label, Func<string> getText, Action<PlacedRecord, int> step)
+    /// read returns null when the text makes no sense, and then the old choice stays. A gamepad can't type, so left and
+    /// right on it step through the choices instead.
+    VisualElement AddField(string name, string label, string unit, Func<string> getText, Func<string, Action<PlacedRecord>> read,
+        Action<PlacedRecord, int> step)
     {
+        PlacedItem item = target;
         var row = new VisualElement { name = name };
         row.AddToClassList("option");
         var title = new Label(label);
         title.AddToClassList("option__label");
         row.Add(title);
-        var value = new Label { name = "value" };
-        value.AddToClassList("option__value");
-        row.Add(CreateArrow("previous", "<", () => Apply(r => step(r, -1))));
-        row.Add(value);
-        row.Add(CreateArrow("next", ">", () => Apply(r => step(r, 1))));
+        var field = new TextField { name = "value", maxLength = 14, selectAllOnFocus = true, selectAllOnMouseUp = true };
+        field.AddToClassList("field");
+        field.AddToClassList("option__field");
+        row.Add(field);
+        if (unit != "")
+        {
+            var after = new Label(unit);
+            after.AddToClassList("option__unit");
+            row.Add(after);
+        }
         box.Add(row);
-        refreshers.Add(() => value.text = getText());
+        refreshers.Add(() => field.SetValueWithoutNotify(getText()));
+
+        string before = "";
+        field.RegisterCallback<FocusInEvent>(_ => before = field.value);
+        field.RegisterCallback<FocusOutEvent>(_ =>
+        {
+            bool dropped = Keyboard.current != null && Keyboard.current.escapeKey.isPressed;
+            // Another item may be shown by now, or this one may be gone.
+            if (dropped || item == null || field.value.Trim() == before.Trim())
+            {
+                field.SetValueWithoutNotify(before);
+                return;
+            }
+            Action<PlacedRecord> choice = read(field.value.Trim());
+            if (choice != null)
+            {
+                Apply(item, choice);
+                return;
+            }
+            field.SetValueWithoutNotify(before);
+            GameAudio.Play(Sound.Error);
+        });
+        UIMotion.PrepareTyping(field, field.Blur);
+        field.RegisterCallback<NavigationMoveEvent>(evt =>
+        {
+            Gamepad pad = Gamepad.current;
+            bool fromPad = pad != null && (pad.dpad.IsActuated(0.5f) || pad.leftStick.IsActuated(0.5f));
+            if (!fromPad || evt.direction is not (NavigationMoveEvent.Direction.Left or NavigationMoveEvent.Direction.Right)) return;
+            field.focusController.IgnoreEvent(evt);
+            evt.StopPropagation();
+            Apply(item, r => step(r, evt.direction == NavigationMoveEvent.Direction.Left ? -1 : 1));
+            before = field.value;
+        }, TrickleDown.TrickleDown);
         return row;
     }
 
-    static Button CreateArrow(string name, string text, Action onClick)
+    static Action<PlacedRecord> ReadEvery(string text)
     {
-        var button = new Button { name = name, text = text, clickable = new Clickable(onClick, RepeatDelay, RepeatInterval) };
-        button.AddToClassList("row__arrow");
-        return button;
+        // Also takes "3rd" and "3 passes".
+        int digits = 0;
+        while (digits < text.Length && char.IsDigit(text[digits])) digits++;
+        if (!int.TryParse(text.Substring(0, digits), out int every)) return null;
+        return r => r.every = Mathf.Clamp(every, 1, MaxPasses);
     }
 
-    static string Passes(int every) => every switch
+    static Action<PlacedRecord> ReadValue(string text)
     {
-        1 => "Pass",
-        2 => "2nd pass",
-        3 => "3rd pass",
-        _ when every % 10 == 1 && every != 11 => $"{every}st pass",
-        _ when every % 10 == 2 && every != 12 => $"{every}nd pass",
-        _ when every % 10 == 3 && every != 13 => $"{every}rd pass",
-        _ => $"{every}th pass",
-    };
+        if (text == "" || text.Equals("off", StringComparison.OrdinalIgnoreCase)) return r => r.minValue = -1;
+        if (!ItemText.TryParseMoney(text, out double value)) return null;
+        return r => r.minValue = Math.Max(value, Nothing);
+    }
+
+    static Action<PlacedRecord> ReadTag(string text)
+    {
+        if (text == "" || text.Equals("none", StringComparison.OrdinalIgnoreCase)) return r => r.tag = "";
+        foreach (string tag in ItemCatalog.OreTags)
+        {
+            if (tag.Equals(text, StringComparison.OrdinalIgnoreCase)) return r => r.tag = tag;
+        }
+        return null;
+    }
+
+    /// The first letter is enough.
+    static Action<PlacedRecord> ReadSide(string text)
+    {
+        if (text == "") return null;
+        if ("left".StartsWith(text, StringComparison.OrdinalIgnoreCase)) return r => r.pushLeft = true;
+        if ("right".StartsWith(text, StringComparison.OrdinalIgnoreCase)) return r => r.pushLeft = false;
+        return null;
+    }
 
     /// One step down from the lowest value is off.
     static void StepValue(PlacedRecord record, int direction)

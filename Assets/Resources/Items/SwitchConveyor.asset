@@ -22,7 +22,7 @@ MonoBehaviour:
   placeholderStats: 1
   footprint: {x: 2, y: 2}
   hasConveyorSpeed: 1
-  conveyorSpeed: 4
+  conveyorSpeed: 2
   conveyorKind: 1
   oreValue: 5
   secondsPerOre: 2

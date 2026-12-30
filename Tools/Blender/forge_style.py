@@ -14,6 +14,7 @@ PALETTE = {
     "M_Stone": "4A4C5C", "M_BuildGrid": "3B4252", "M_Glow_Ember": "FF6A1F",
     "M_Glow_Frost": "4FD8FF", "M_Glow_Verdant": "3DFF6E",
     "M_Glow_Arcane": "B44CFF", "M_Glow_Crimson": "FF2A3C",
+    "M_Molten": "FF6A1F", "M_MoltenFall": "FF6A1F", "M_Flame": "FF6A1F", "M_Lantern": "FF6A1F", "M_BeltTread": "7C8494",
     "M_Beam_Ember": "FF6A1F", "M_Beam_Frost": "4FD8FF", "M_Beam_Verdant": "3DFF6E", "M_Beam_Arcane": "B44CFF",
 }
 
@@ -47,6 +48,16 @@ def part(points, mat):
     mesh.materials.append(material(mat))
     obj = bpy.data.objects.new("part", mesh)
     bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def tag_flame(obj, base, tall, seed):
+    """Stores in the vertex colours how far up a flame each corner is, a random number, and how tall the flame is
+    (1 = 40 m). The flame shader bends it with that."""
+    colors = obj.data.color_attributes.new("Flame", "FLOAT_COLOR", "CORNER")
+    for loop, color in zip(obj.data.loops, colors.data):
+        up = (obj.data.vertices[loop.vertex_index].co.z - base) / tall
+        color.color = (max(0, min(1, up)), seed, tall / 40, 1)
     return obj
 
 
@@ -166,5 +177,5 @@ def export(filename):
     bpy.ops.export_scene.fbx(
         filepath=path, object_types={"MESH"}, axis_forward="-Z", axis_up="Y",
         bake_space_transform=True, apply_scale_options="FBX_SCALE_ALL",
-        mesh_smooth_type="FACE", use_tspace=True, bake_anim=False)
+        mesh_smooth_type="FACE", use_tspace=True, bake_anim=False, colors_type="LINEAR")
     print("EXPORTED", path)

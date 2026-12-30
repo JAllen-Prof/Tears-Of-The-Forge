@@ -5,10 +5,10 @@
   <ui:VisualElement name="root" class="fill" picking-mode="Ignore">
 
     <ui:VisualElement name="keyHints" class="key-hints" picking-mode="Ignore">
-      <ui:Label name="inventoryKey" class="key-hint" picking-mode="Ignore" />
-      <ui:Label name="shopKey" class="key-hint" picking-mode="Ignore" />
-      <ui:Label name="indexKey" class="key-hint" picking-mode="Ignore" />
-      <ui:Label name="lookKey" class="key-hint key-hint--small" picking-mode="Ignore" />
+      <ui:Label name="inventoryKey" class="key-hint key-color--blue" picking-mode="Ignore" />
+      <ui:Label name="shopKey" class="key-hint key-color--green" picking-mode="Ignore" />
+      <ui:Label name="indexKey" class="key-hint key-color--purple" picking-mode="Ignore" />
+      <ui:Label name="lookKey" class="key-hint key-hint--small hidden" picking-mode="Ignore" />
     </ui:VisualElement>
 
     <ui:VisualElement name="inventoryScreen" class="panel dock dock--left hidden">
@@ -100,6 +100,12 @@
           <ui:Label name="value" class="row__value" />
           <ui:Button name="next" text="&gt;" class="row__arrow" />
         </ui:VisualElement>
+        <ui:VisualElement name="textSize" class="filter">
+          <ui:Label text="Text Size" class="filter__label" />
+          <ui:Button name="previous" text="&lt;" class="row__arrow" />
+          <ui:Label name="value" class="row__value" />
+          <ui:Button name="next" text="&gt;" class="row__arrow" />
+        </ui:VisualElement>
         <ui:Label name="empty" text="No items match." class="empty hidden" />
         <ui:ScrollView name="grid" mouse-wheel-scroll-size="100" class="fill index-list__grid" horizontal-scroller-visibility="Hidden">
           <ui:VisualElement name="cards" class="cards tiles" />
@@ -137,6 +143,10 @@
       <ui:Button name="menuBuy" class="button item-menu__button" />
       <ui:Button name="menuSell" class="button item-menu__button" />
       <ui:Button name="menuIndex" text="ITEM INDEX" class="button item-menu__button" />
+    </ui:VisualElement>
+
+    <ui:VisualElement name="placeTips" class="key-tips hidden" picking-mode="Ignore">
+      <ui:VisualElement name="card" class="key-tips__card" picking-mode="Ignore" />
     </ui:VisualElement>
 
     <ui:VisualElement class="bottom-bar" picking-mode="Ignore">

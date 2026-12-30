@@ -116,7 +116,7 @@ def make_backs():
 def make_ore_text(font_path):
     """Letters in cells of 64 x 80 pixels: brightness is the letter, alpha is the letter with its outline.
     The layout is also in Assets/Scripts/World/OreValues.cs."""
-    letters, width, height, scale = "$0123456789.KMBTQdnSxpOcNoD∞", 64, 80, 4
+    letters, width, height, scale = "$0123456789.KMBTQdnSxpOcNoD∞e", 64, 80, 4
     font = ImageFont.truetype(font_path, 52 * scale)
     fill = Image.new("L", (512 * scale, 512 * scale))
     outline = fill.copy()

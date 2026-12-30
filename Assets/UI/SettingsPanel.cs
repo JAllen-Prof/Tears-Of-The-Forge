@@ -25,10 +25,10 @@ public class SettingsPanel
         foreach (GameSetting setting in GameSettings.Game) AddRow(game, setting);
         foreach (GameSetting setting in GameSettings.Performance) AddRow(performance, setting);
         foreach (GameSetting setting in GameSettings.Audio) AddRow(audio, setting);
-        AddRow(root.Q("controlOptions"), GameSettings.MenuKeys);
+        foreach (GameSetting setting in GameSettings.Controls) AddRow(root.Q("controlOptions"), setting);
         resetControls.clicked += () =>
         {
-            GameSettings.Change(GameSettings.MenuKeys, 1);
+            foreach (GameSetting setting in GameSettings.Controls) GameSettings.Change(setting, setting.Default);
             Refresh();
         };
         game[0].AddToClassList("row--first");
@@ -76,6 +76,7 @@ public class SettingsPanel
         {
             value.text = setting.Choices[setting.Value];
             // VSync controls the frame rate, so the limit has no effect while it is on.
+            if (setting == GameSettings.OreTextSize) row.SetEnabled(GameSettings.OreValueText.Value == 1);
             if (setting == GameSettings.FrameLimit) row.SetEnabled(GameSettings.VSync.Value == 0);
         });
     }
@@ -89,9 +90,11 @@ public class SettingsPanel
 
     void Step(GameSetting setting, int direction)
     {
-        if (setting == GameSettings.MusicVolume || setting == GameSettings.EffectsVolume)
+        if (setting == GameSettings.MusicVolume || setting == GameSettings.EffectsVolume
+            || setting == GameSettings.OreTextSize || setting == GameSettings.IndexTextSize
+            || setting == GameSettings.MouseSensitivity)
         {
-            // Volume stops at both ends: stepping below 0% must not jump to full volume.
+            // Sizes stop at both ends: stepping below 0% must not jump to full volume.
             GameSettings.Change(setting, setting.Value + direction);
             Refresh();
             return;

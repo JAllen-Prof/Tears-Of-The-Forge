@@ -2,13 +2,20 @@
   <ui:Template name="Settings" src="Settings.uxml" />
   <ui:Style src="Menu.uss" />
   <ui:VisualElement name="screen" class="screen">
+    <ui:VisualElement name="shade" class="menu-shade" picking-mode="Ignore" />
     <ui:VisualElement name="home" class="side">
-      <ui:Label text="TEARS OF THE" class="title-small" />
-      <ui:Label text="FORGE" class="title" />
-      <ui:VisualElement class="ember-line" />
-      <ui:Button name="play" text="PLAY" class="button" />
-      <ui:Button name="settings" text="SETTINGS" class="button" />
-      <ui:Button name="quit" text="QUIT" class="button" />
+      <ui:Label text="TEARS OF THE" class="title-small enter" />
+      <ui:Label name="name" text="FORGE" class="title title--glow title--menu enter" />
+      <ui:VisualElement class="ember-line enter" />
+      <ui:Button name="continue" class="button button--main enter">
+        <ui:Label text="CONTINUE" class="button__title" picking-mode="Ignore" />
+        <ui:Label name="continueInfo" class="button__info" picking-mode="Ignore" />
+      </ui:Button>
+      <ui:Button name="newGameHome" text="NEW GAME" class="button enter" />
+      <ui:Button name="play" text="LOAD GAME" class="button enter" />
+      <ui:Button name="settings" text="SETTINGS" class="button enter" />
+      <ui:Button name="quit" text="QUIT" class="button enter" />
+      <ui:Label name="version" class="version" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement name="slotsPage" class="center hidden">
       <ui:VisualElement class="panel slots">
@@ -55,5 +62,6 @@
     <ui:VisualElement name="settingsPage" class="center hidden">
       <ui:Instance template="Settings" />
     </ui:VisualElement>
+    <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
   </ui:VisualElement>
 </ui:UXML>

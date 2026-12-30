@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.UIElements;
 
-/// Lets the player place items, and click placed ones or drag a box over many. PauseMenu owns Escape and calls
+/// Lets the player place items, and click placed ones, drag a box over many, or hold a key to add and remove single ones. PauseMenu owns Escape and calls
 /// CloseMenu() and CancelPlacement() here before it closes a screen or pauses.
 [RequireComponent(typeof(GameScreens))]
 public class FactoryControls : MonoBehaviour
@@ -12,6 +12,10 @@ public class FactoryControls : MonoBehaviour
     const float ReachDistance = 500f;
     // A right-click that moves further than this many pixels was a camera drag, not a cancel.
     const float ClickTolerance = 8f;
+    // Walking this many metres while Select is held also drags out a box. A click while walking stays below it.
+    const float WalkTolerance = 1.5f;
+    // The second click of a double-click comes this soon after the first one opened the menu, in seconds.
+    const float DoubleClickTime = 0.35f;
     const float GamepadAimRadius = 0.25f;
     const long NoticeTime = 2500;
     const float FocusClickTime = 0.2f;
@@ -20,6 +24,7 @@ public class FactoryControls : MonoBehaviour
     [SerializeField] PauseMenu pauseMenu;
     [SerializeField] PlayerCamera playerCamera;
     [SerializeField] Factory factory;
+    [SerializeField] PlayerMovement player;
     [SerializeField] Material validMaterial;
     [SerializeField] Material invalidMaterial;
     [Tooltip("The sides of the box around the item under the cursor.")]
@@ -29,9 +34,12 @@ public class FactoryControls : MonoBehaviour
     GameScreens screens;
     Camera view;
     InputAction select;
+    InputAction selectMore;
     InputAction cancel;
     InputAction rotate;
     InputAction lookHold;
+    InputAction undo;
+    InputAction redo;
     (InputAction action, System.Action run)[] menuActions;
     VisualElement root;
     Label hint;
@@ -39,22 +47,29 @@ public class FactoryControls : MonoBehaviour
     IVisualElementScheduledItem noticeTimer;
     PlacedItemMenu menu;
     ItemPlacer placer;
+    PlacingTips tips;
     HitboxHighlight highlight;
     ItemSelection selection;
     // While Select is held down to select items. It is a click until the pointer moves away.
     bool isSelecting;
     bool isDragging;
+    // While Select More is held: clicks add and remove items, and the menu waits until it is released.
+    bool isAdding;
+    // What the menu was open for, while the player turns the camera.
+    IReadOnlyList<PlacedItem> lookTargets;
     PlacedItem pressedItem;
     Vector2 pressedAt;
     Vector2Int pressedCell;
+    Vector3 pressedFrom;
     bool usingGamepad;
     bool hasFocus = true;
-    // The click that brings the window back should not place or select anything.
+    // Set until Select is released: the click that brings the window back, opens or closes a menu, or starts a move does nothing else.
     bool ignoreSelect;
     float focusedAt;
     // Where the menu was opened, and the item to open it for again after a visit to the Index.
     Vector2 menuPosition;
     PlacedItem returnTo;
+    float clickedAt;
 
     public bool IsPlacing => placer.IsActive;
     public bool IsMenuOpen => menu.IsOpen;
@@ -64,9 +79,12 @@ public class FactoryControls : MonoBehaviour
         screens = GetComponent<GameScreens>();
         view = playerCamera.GetComponent<Camera>();
         select = actions.FindAction("Player/Select", true);
+        selectMore = actions.FindAction("Player/SelectMore", true);
         cancel = actions.FindAction("Player/CancelPlacement", true);
         rotate = actions.FindAction("Player/Rotate", true);
         lookHold = actions.FindAction("Player/LookHold", true);
+        undo = actions.FindAction("Player/Undo", true);
+        redo = actions.FindAction("Player/Redo", true);
         menuActions = new (InputAction, System.Action)[]
         {
             (actions.FindAction("Player/MenuMove", true), MoveTarget),
@@ -87,27 +105,36 @@ public class FactoryControls : MonoBehaviour
         noticeTimer.Pause();
         menu = new PlacedItemMenu(root, MoveTarget, PickUpTarget, BuyMore, SellTarget, ShowTargetInIndex, SwapTargets, ChangeTarget);
         placer = new ItemPlacer(factory, validMaterial, invalidMaterial);
+        tips = new PlacingTips(root.Q("placeTips"));
         highlight = new HitboxHighlight(factory.transform, validMaterial, highlightMaterial);
         selection = new ItemSelection(factory, validMaterial);
 
         select.Enable();
+        selectMore.Enable();
         cancel.Enable();
         rotate.Enable();
+        undo.Enable();
+        redo.Enable();
         foreach (var (action, _) in menuActions) action.Enable();
         screens.PlaceRequested += StartPlacing;
         PlayerData.Changed += menu.Refresh;
         PlayerData.WasReset += StopEverything;
+        player.Noticed += ShowNotice;
     }
 
     void OnDisable()
     {
         select.Disable();
+        selectMore.Disable();
         cancel.Disable();
         rotate.Disable();
+        undo.Disable();
+        redo.Disable();
         foreach (var (action, _) in menuActions) action.Disable();
         screens.PlaceRequested -= StartPlacing;
         PlayerData.Changed -= menu.Refresh;
         PlayerData.WasReset -= StopEverything;
+        player.Noticed -= ShowNotice;
         placer.End();
         highlight.Destroy();
         selection.Destroy();
@@ -130,7 +157,7 @@ public class FactoryControls : MonoBehaviour
         focusedAt = Time.unscaledTime;
         if (focused) return;
         placer.CancelRow();
-        if (isSelecting) CloseMenu();
+        if (isSelecting || isAdding || lookTargets != null) CloseMenu();
         highlight.Hide();
     }
 
@@ -153,18 +180,64 @@ public class FactoryControls : MonoBehaviour
             returnTo = null;
             return;
         }
+        if (UpdateHistory()) return;
         if (menu.IsOpen) UpdateMenu();
         else if (placer.IsActive) UpdatePlacing();
+        else if (lookTargets != null) UpdateLooking();
         else if (isSelecting) UpdateSelecting();
+        else if (isAdding) UpdateAdding();
         else UpdateHover();
+    }
+
+    // After everything that starts or ends placing.
+    void LateUpdate() => tips.Refresh(placer, factory.History, usingGamepad);
+
+    /// Undo and redo. Returns true when one of the keys was used.
+    bool UpdateHistory()
+    {
+        // In the menu, the d-pad moves through the buttons.
+        if (!hasFocus || menu.IsTyping || isSelecting || placer.IsRow || (usingGamepad && menu.IsOpen)) return false;
+        bool isUndo = WasUndoPressed(out bool isRedo);
+        if (!isUndo && !isRedo) return false;
+        if (placer.Moving.Count > 0)
+        {
+            // What was picked up to move is not done yet, so undo puts it back.
+            if (isUndo) CancelPlacement();
+            return true;
+        }
+        CloseMenu();
+        highlight.Hide();
+        bool worked = factory.TryUndo(isRedo, out string message);
+        Notify(message, !worked);
+        // Redo may have placed the last one.
+        if (placer.Item != null && PlayerData.GetCount(placer.Item) == 0) StopPlacing();
+        return true;
+    }
+
+    /// The rebindable keys, and Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z as in other programs.
+    bool WasUndoPressed(out bool isRedo)
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && (keyboard.ctrlKey.isPressed || keyboard.leftMetaKey.isPressed || keyboard.rightMetaKey.isPressed))
+        {
+            // By letter, because Y and Z trade places on some keyboards.
+            bool z = keyboard.FindKeyOnCurrentKeyboardLayout("z")?.wasPressedThisFrame ?? false;
+            bool y = keyboard.FindKeyOnCurrentKeyboardLayout("y")?.wasPressedThisFrame ?? false;
+            isRedo = y || (z && keyboard.shiftKey.isPressed);
+            if (z || y) return !isRedo;
+        }
+        isRedo = redo.WasPressedThisFrame();
+        return !isRedo && undo.WasPressedThisFrame();
     }
 
     /// Also drops the selection. Returns false if there was no menu and nothing was being selected.
     public bool CloseMenu()
     {
-        bool wasSelecting = isSelecting;
-        if (wasSelecting) UIMotion.SetShown(hint, false);
+        bool wasSelecting = isSelecting || lookTargets != null || (isAdding && selection.Items.Count > 0);
+        if (isSelecting || isAdding) UIMotion.SetShown(hint, false);
         isSelecting = false;
+        isAdding = false;
+        lookTargets = null;
         selection.Clear();
         if (!menu.Close()) return wasSelecting;
         screens.HoldInput = false;
@@ -257,17 +330,12 @@ public class FactoryControls : MonoBehaviour
     void UpdateHint()
     {
         ItemDefinition item = placer.Item;
-        bool canDrag = item != null && GameSettings.DragPlace.Value == 1 && PlayerData.GetCount(item) > 1;
-        string place = placer.IsRow ? "RELEASE TO PLACE"
-            : GameControls.Name(GameControls.Select, usingGamepad) + (canDrag ? "  PLACE, DRAG FOR A ROW" : "  PLACE");
-        string keys = $"{place}     "
-            + $"{GameControls.Name(GameControls.Rotate, usingGamepad)}  ROTATE     "
-            + $"{GameControls.Name(GameControls.Cancel, usingGamepad)}  CANCEL";
         string title = item == null
             ? placer.Moving.Count == 1 ? placer.Moving[0].Item.DisplayName : $"{placer.Moving.Count} items"
             : placer.IsRow ? $"{item.DisplayName}  {placer.FitCount} of {ItemText.Count(item)}"
             : $"{item.DisplayName}  x{ItemText.Count(item)}";
-        hint.text = $"{title}\n{placer.Problem ?? keys}";
+        // PlacingTips shows the keys.
+        hint.text = placer.Problem == null ? title : $"{title}\n{placer.Problem}";
         hint.EnableInClassList("message--error", placer.Problem != null);
     }
 
@@ -276,6 +344,11 @@ public class FactoryControls : MonoBehaviour
         if (!hasFocus || IsPointerOverUI() || lookHold.IsPressed())
         {
             highlight.Hide();
+            return;
+        }
+        if (selectMore.IsPressed())
+        {
+            BeginAdding(System.Array.Empty<PlacedItem>());
             return;
         }
         PlacedItem hovered = FindItem(out Vector2Int? cell);
@@ -297,7 +370,86 @@ public class FactoryControls : MonoBehaviour
         pressedItem = item;
         pressedAt = PointerPosition();
         pressedCell = cell.Value;
-        selection.Begin(pressedCell);
+        pressedFrom = view.transform.position;
+        selection.Begin(pressedCell, isAdding);
+    }
+
+    /// The outlines show what is selected, so the box around the item under the cursor makes way for them.
+    void BeginAdding(IReadOnlyList<PlacedItem> selected)
+    {
+        CloseMenu();
+        highlight.Hide();
+        selection.Set(selected);
+        isAdding = true;
+    }
+
+    void UpdateAdding()
+    {
+        if (WasCancelled())
+        {
+            CloseMenu();
+            return;
+        }
+        if (!selectMore.IsPressed())
+        {
+            isAdding = false;
+            UIMotion.SetShown(hint, false);
+            OpenMenuForSelection();
+            return;
+        }
+        PlacedItem hovered = null;
+        Vector2Int? cell = null;
+        if (!IsPointerOverUI() && !lookHold.IsPressed()) hovered = FindItem(out cell);
+        ShowAddingHint(hovered);
+        if (cell == null || !WasSelected()) return;
+        if (GameSettings.DragSelect.Value == 1) Press(hovered, cell);
+        else if (hovered != null) ToggleItem(hovered);
+    }
+
+    void ToggleItem(PlacedItem item) => GameAudio.Play(selection.Toggle(item) ? Sound.Click : Sound.Close);
+
+    void ShowAddingHint(PlacedItem hovered)
+    {
+        int count = selection.Items.Count;
+        UIMotion.SetShown(hint, count > 0 || hovered != null);
+        hint.RemoveFromClassList("message--error");
+        string action = hovered == null ? "" : $"{GameControls.Name(GameControls.Select, usingGamepad)}  "
+            + (selection.Contains(hovered) ? "REMOVE " : "ADD ") + hovered.Item.DisplayName;
+        hint.text = count == 0 ? action : action == "" ? SelectedCount() : $"{SelectedCount()}\n{action}";
+    }
+
+    string SelectedCount() => selection.Items.Count == 1 ? "1 item selected" : $"{selection.Items.Count} items selected";
+
+    /// Above the middle of what is selected, because the cursor may be anywhere by now.
+    void OpenMenuForSelection()
+    {
+        if (selection.Items.Count == 0) return;
+        var targets = new List<PlacedItem>(selection.Items);
+        if (targets.Count == 1) selection.Clear();
+        OpenMenu(targets, GetMiddle(targets));
+        GameAudio.Play(Sound.Open);
+    }
+
+    Vector2 GetMiddle(IReadOnlyList<PlacedItem> targets)
+    {
+        Vector3 sum = Vector3.zero;
+        foreach (PlacedItem target in targets) sum += target.transform.position;
+        Vector3 point = view.WorldToScreenPoint(sum / targets.Count);
+        return point.z > 0f ? point : new Vector2(UnityEngine.Screen.width * 0.5f, UnityEngine.Screen.height * 0.5f);
+    }
+
+    /// Turning the camera keeps the selection. A right-click without moving drops it.
+    void UpdateLooking()
+    {
+        if (lookHold.IsPressed()) return;
+        IReadOnlyList<PlacedItem> targets = lookTargets;
+        lookTargets = null;
+        if (playerCamera.DragDistance < ClickTolerance)
+        {
+            CloseMenu();
+            return;
+        }
+        OpenMenu(targets, GetMiddle(targets));
     }
 
     void UpdateSelecting()
@@ -311,9 +463,9 @@ public class FactoryControls : MonoBehaviour
         if (!isDragging && cell != null)
         {
             // A gamepad aims with the camera, so its pointer never moves on the screen.
-            isDragging = usingGamepad
-                ? cell.Value != pressedCell
-                : (PointerPosition() - pressedAt).sqrMagnitude > ClickTolerance * ClickTolerance;
+            bool walked = (view.transform.position - pressedFrom).sqrMagnitude > WalkTolerance * WalkTolerance;
+            bool pointed = !usingGamepad && (PointerPosition() - pressedAt).sqrMagnitude > ClickTolerance * ClickTolerance;
+            isDragging = pointed || ((usingGamepad || walked) && cell.Value != pressedCell);
             if (isDragging)
             {
                 highlight.Hide();
@@ -324,20 +476,51 @@ public class FactoryControls : MonoBehaviour
         if (isDragging)
         {
             if (cell != null) selection.DragTo(cell.Value);
-            hint.text = selection.Items.Count == 1 ? "1 item selected" : $"{selection.Items.Count} items selected";
+            hint.text = SelectedCount();
         }
         if (select.IsPressed()) return;
 
         isSelecting = false;
-        UIMotion.SetShown(hint, false);
         selection.HideArea();
+        if (isAdding)
+        {
+            // UpdateAdding goes on from here, and opens the menu once the key is released.
+            if (!isDragging && pressedItem != null) ToggleItem(pressedItem);
+            return;
+        }
+        UIMotion.SetShown(hint, false);
         if (!isDragging && pressedItem != null) OpenMenuHere(new[] { pressedItem });
         else if (selection.Items.Count > 0) OpenMenuHere(new List<PlacedItem>(selection.Items));
     }
 
     void UpdateMenu()
     {
-        if (cancel.WasPerformedThisFrame() || lookHold.WasPressedThisFrame())
+        if (menu.IsTyping)
+        {
+            menu.ShowKeys(usingGamepad);
+            // A click in the world still closes the menu, which also takes over what was typed.
+            if (!usingGamepad && WasSelected() && !IsPointerOverUI())
+            {
+                CloseMenu();
+                ignoreSelect = true;
+            }
+            else if (usingGamepad && cancel.WasPerformedThisFrame()) CloseMenu();
+            return;
+        }
+        // On a gamepad this button may belong to the menu.
+        if (!usingGamepad && selectMore.IsPressed())
+        {
+            BeginAdding(menu.Targets);
+            return;
+        }
+        if (lookHold.WasPressedThisFrame())
+        {
+            lookTargets = menu.Targets;
+            menu.Close();
+            screens.HoldInput = false;
+            return;
+        }
+        if (cancel.WasPerformedThisFrame())
         {
             CloseMenu();
             return;
@@ -353,15 +536,25 @@ public class FactoryControls : MonoBehaviour
         if (!WasSelected() || usingGamepad || IsPointerOverUI()) return;
 
         PlacedItem clicked = FindItem(out Vector2Int? cell);
-        // Clicking the same item again only closes its menu.
+        if (clicked != null && clicked == menu.Target && GameSettings.DoubleClickMove.Value == 1
+            && Time.unscaledTime - clickedAt <= DoubleClickTime)
+        {
+            MoveTarget();
+            return;
+        }
+        // Clicking the same item again later only closes its menu.
         if (clicked != null && clicked == menu.Target) clicked = null;
         CloseMenu();
         Press(clicked, cell);
+        // The same press must not open the menu again.
+        ignoreSelect = true;
     }
 
     void OpenMenuHere(IReadOnlyList<PlacedItem> targets)
     {
         OpenMenu(targets, PointerPosition());
+        clickedAt = Time.unscaledTime;
+        ignoreSelect = true;
         GameAudio.Play(Sound.Open);
     }
 
@@ -382,6 +575,7 @@ public class FactoryControls : MonoBehaviour
         GameAudio.Play(Sound.PickUp);
         StopEverything();
         placer.BeginMove(targets);
+        ignoreSelect = true;
         UIMotion.SetShown(hint, true);
     }
 
@@ -449,6 +643,8 @@ public class FactoryControls : MonoBehaviour
         GameAudio.Play(Sound.Buy);
         Notify($"Bought {item.DisplayName}. You own {PlayerData.GetCount(item)}.");
     }
+
+    void ShowNotice(string text) => Notify(text);
 
     void Notify(string text, bool isError = false)
     {

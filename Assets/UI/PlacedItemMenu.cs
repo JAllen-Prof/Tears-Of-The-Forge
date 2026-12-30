@@ -28,6 +28,8 @@ public class PlacedItemMenu
     /// Null when there are many.
     public PlacedItem Target => Targets.Count == 1 ? Targets[0] : null;
     public bool IsOpen { get; private set; }
+    /// While a field has the focus, letters belong to it and not to the hotkeys.
+    public bool IsTyping => IsOpen && menu.focusController?.focusedElement is TextField;
 
     /// Whether everything selected is a belt that can run both ways.
     public bool CanSwap

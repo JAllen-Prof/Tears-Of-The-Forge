@@ -29,6 +29,9 @@ public class DayNightCycle : MonoBehaviour
     [SerializeField] float hearthByDay = 0.45f;
     [SerializeField] float hearthAtNight = 0.75f;
 
+    static readonly int SunDirection = Shader.PropertyToID("_ForgeSunDirection");
+    static readonly int ShaftColor = Shader.PropertyToID("_ForgeSunColor");
+
     Material sky;
     float time;
 
@@ -77,7 +80,10 @@ public class DayNightCycle : MonoBehaviour
         sun.intensity = Mathf.Max(0.01f, height * (isDay ? sunIntensity : moonIntensity) * blocked);
 
         float daylight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.15f, 0.3f, toSun.y));
-        hearth.intensity = Mathf.Lerp(hearthAtNight, hearthByDay, daylight);
+        hearth.intensity = Mathf.Lerp(hearthAtNight, hearthByDay, daylight) * ForgeLife.HearthHeat;
+        // For the shafts of light in the windows. Moonlight makes faint ones.
+        Shader.SetGlobalVector(SunDirection, sun.transform.forward);
+        Shader.SetGlobalColor(ShaftColor, sun.color.linear * (height * (isDay ? 1f : 0.35f)));
         RenderSettings.ambientSkyColor = ambientSky.Evaluate(time);
         RenderSettings.ambientEquatorColor = ambientSides.Evaluate(time);
         RenderSettings.ambientGroundColor = ambientGround.Evaluate(time);

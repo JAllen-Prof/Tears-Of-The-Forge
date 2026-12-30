@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:Style src="Menu.uss" />
+  <ui:VisualElement name="screen" class="screen" picking-mode="Ignore">
+    <ui:VisualElement name="topBar" class="intro__bar intro__bar--top" picking-mode="Ignore" />
+    <ui:VisualElement name="bottomBar" class="intro__bar intro__bar--bottom" picking-mode="Ignore" />
+    <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
+    <ui:VisualElement name="title" class="intro__title" picking-mode="Ignore">
+      <ui:Label text="TEARS OF THE" class="title-small" picking-mode="Ignore" />
+      <ui:Label text="FORGE" class="title title--glow intro__name" picking-mode="Ignore" />
+      <ui:VisualElement class="ember-line intro__line" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:Label name="line" class="intro__text" picking-mode="Ignore" />
+    <ui:Button name="skip" text="SKIP" class="button intro__skip" />
+  </ui:VisualElement>
+</ui:UXML>

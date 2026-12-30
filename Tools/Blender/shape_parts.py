@@ -3,11 +3,14 @@ balls and jagged shards. Every part is convex, with flat faces and sharp edges. 
 Sizes are in metres and `turn` is in degrees. Two parts may cut into each other, but must not show a face in the
 same plane: offset one by 1 cm or more. make_item_models.py checks that."""
 import math
+from contextlib import contextmanager
 import bpy
 from mathutils import Matrix
 from forge_style import block, material, part, placed
 
 DARK, STEEL, BRASS, STONE, GLOW = "M_DarkPlate", "M_Steel", "M_Brass", "M_Stone", "M_Glow_Ember"
+TREAD = "M_BeltTread"  # Its texture has the gaps between the treads, and Unity runs it along the belt.
+PICTURE = False  # Set by render_item_icons.py: Blender has no texture, so icons get real gaps.
 DOWN = (180, 0, 0)
 
 
@@ -106,6 +109,23 @@ def gem(width, height, loc, mat, turn=(0, 0, 0)):
     return part(placed(points, loc, turn), mat)
 
 
+# ---- Moving parts
+
+@contextmanager
+def moving(name, split=False):
+    """Everything made inside this block becomes an object of its own that the game moves. The first word of the name says how,
+    see MachineMotion.cs: "roll", "spin" or "float" all the time, and "press", "kick", "pump" or "launch" when the machine works.
+    `split` makes one object of the parts on the left and one of those on the right.
+    Nothing collides with moving parts, so leave the parts that carry the machine out."""
+    before = set(bpy.data.objects)
+    yield
+    for o in set(bpy.data.objects) - before:
+        side = ""
+        if split:
+            side = "_a" if sum(v.co.x for v in o.data.vertices) < 0 else "_b"
+        o["object"] = f"move_{name}{side}"
+
+
 # ---- Copies
 
 def _mirror(obj, x, y):
@@ -152,8 +172,11 @@ def belt(width=2.0, length=2, glow=GLOW):
     """A flat belt that fills its cells to the edge, so neighbouring belts join into one surface at 0.21 m.
     The tread gaps are half as wide at the ends, which makes them even across a join. A lip marks its exit."""
     block((2, length, .19), (0, 0, .095), DARK)
-    for i in range(length * 2):
-        block((width, .46, .02), (0, .25 - length / 2 + i * .5, .2), STEEL)
+    if PICTURE:
+        for i in range(length * 2):
+            block((width, .46, .02), (0, .25 - length / 2 + i * .5, .2), STEEL)
+    else:
+        block((width, length, .02), (0, 0, .2), TREAD)
     lip(min(width - .04, 1.72), -length / 2, glow)
 
 

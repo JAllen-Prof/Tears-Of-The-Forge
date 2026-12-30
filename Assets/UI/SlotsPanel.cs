@@ -48,11 +48,7 @@ public class SlotsPanel
         confirmEdit = root.Q<Button>("confirmEdit");
         keep = root.Q<Button>("keep");
 
-        newGame.clicked += () =>
-        {
-            Select(SaveSlots.FirstEmpty);
-            nameField.Focus();
-        };
+        newGame.clicked += OpenNew;
         load.clicked += () => onPlay(selected);
         rename.clicked += StartRename;
         deleteButton.clicked += StartDelete;
@@ -99,6 +95,18 @@ public class SlotsPanel
         int slot = recent >= 0 ? recent : Math.Max(0, SaveSlots.FirstEmpty);
         Select(slot);
         rows[slot].Focus();
+    }
+
+    /// Shows the form for a new game in the first empty slot, or just the list when all slots are used.
+    public void OpenNew()
+    {
+        if (SaveSlots.FirstEmpty < 0)
+        {
+            Open();
+            return;
+        }
+        Select(SaveSlots.FirstEmpty);
+        nameField.Focus();
     }
 
     /// Leaves renaming or deleting. Returns false if there was nothing to leave.

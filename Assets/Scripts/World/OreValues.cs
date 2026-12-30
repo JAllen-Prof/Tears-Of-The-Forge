@@ -14,7 +14,7 @@ public class OreValues : MonoBehaviour
     const int MaxTexts = 600;
     const int MaxLetters = 10;
 
-    // Metres. Between the smallest and largest size, a text keeps the same size on the screen.
+    // Metres. Between the smallest and largest size, a text keeps the same size on the screen. The player's setting multiplies all of it.
     const float MinSize = 0.32f;
     const float MaxSize = 1.1f;
     const float SizePerMetre = 0.05f;
@@ -59,6 +59,7 @@ public class OreValues : MonoBehaviour
     class Text
     {
         public double Value = double.NaN;
+        public bool IsScientific;
         public int Count;
         public readonly byte[] Letters = new byte[MaxLetters];
         public float Width;
@@ -134,9 +135,9 @@ public class OreValues : MonoBehaviour
     {
         // Ores are used again, so this stays as small as the most ore there ever was.
         if (!texts.TryGetValue(ore, out Text text)) texts.Add(ore, text = new Text());
-        if (text.Value != ore.Value) Write(text, ore.Value);
+        if (text.Value != ore.Value || text.IsScientific != GameSettings.IsScientific) Write(text, ore.Value);
 
-        float size = Mathf.Clamp(distance * SizePerMetre, MinSize, MaxSize);
+        float size = Mathf.Clamp(distance * SizePerMetre, MinSize, MaxSize) * GameSettings.OreTextScale;
         float alpha = Mathf.InverseLerp(FadeEnd, FadeStart, distance);
         Vector3 pen = ore.Position - forward * TowardCamera + up * (AboveOre + size * 0.5f) - right * (text.Width * size * 0.5f);
         float cell = size * CellWidth / CellHeight;
@@ -171,6 +172,7 @@ public class OreValues : MonoBehaviour
     void Write(Text text, double value)
     {
         text.Value = value;
+        text.IsScientific = GameSettings.IsScientific;
         text.Count = 0;
         text.Width = 0f;
         foreach (char character in ItemText.Money(value))

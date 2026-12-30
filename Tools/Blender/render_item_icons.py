@@ -7,7 +7,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector
 from forge_style import ROOT, PALETTE, reset
+import shape_parts
 from item_shapes import ITEMS, DARK, STEEL, BRASS
+
+shape_parts.PICTURE = True
 
 METAL = {DARK: .6, STEEL: .5, BRASS: .7}
 

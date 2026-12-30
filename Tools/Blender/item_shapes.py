@@ -1,10 +1,11 @@
 """The shape of every item, shared by its world model and its icon. Front = -Y.
-Tier 1 is here, the higher tiers are in tier_shapes.py. Add a function for a new item and list it in ITEMS.
+Tier 1 is here, the higher tiers are in tier_shapes.py and the mobility items in mobility_shapes.py. Add a function for a new item and list it in ITEMS.
 Mines go in MINES too: they must be symmetrical. Upgraders go in UPGRADERS too: they must have an upgrade_beam. The parts come from shape_parts.py.
 Belts are 2 m wide with their surface at 0.21 m, which Assets/Scripts/World/OreFlow.cs relies on."""
 from forge_style import block
-from shape_parts import (DARK, STEEL, BRASS, STONE, GLOW, DOWN, wedge, corner, cylinder, shard, both, all_four, walls, hip, stud_cube,
+from shape_parts import (DARK, STEEL, BRASS, STONE, GLOW, DOWN, wedge, corner, cylinder, shard, both, all_four, walls, hip, stud_cube, moving,
                          belt, side_walls, upgrade_beam, sell_pad)
+import mobility_shapes
 import tier_shapes
 
 
@@ -34,12 +35,13 @@ def ore_mine():
     hip((.9, .86), (0, .2, 1.82), .15, (.2, .2), DARK)
     block((.6, 1.6, .36), (0, -.75, 1.66), STONE, turn=(-7, 0, 0))
     block((.34, .95, .16), (0, -.62, 1.26), STEEL, turn=(-42, 0, 0))
-    block((.84, .9, .3), (0, -1.93, 1.68), DARK)
-    block((.84, .4, .2), (0, -1.68, 1.93), DARK)
-    wedge((.84, .5, .2), (0, -2.13, 1.93), DARK)
-    both(block((.1, .6, .16), (.44, -1.92, 1.66), STEEL))
-    block((.56, .56, .12), (0, -2, 1.5), BRASS)
-    block((.4, .4, .1), (0, -2, 1.41), GLOW)
+    with moving("kick"):
+        block((.84, .9, .3), (0, -1.93, 1.68), DARK)
+        block((.84, .4, .2), (0, -1.68, 1.93), DARK)
+        wedge((.84, .5, .2), (0, -2.13, 1.93), DARK)
+        both(block((.1, .6, .16), (.44, -1.92, 1.66), STEEL))
+        block((.56, .56, .12), (0, -2, 1.5), BRASS)
+        block((.4, .4, .1), (0, -2, 1.41), GLOW)
     # Ore on the deck, on both sides of the arm
     both(block((.34, .32, .3), (.58, -.58, .62), STONE, turn=(15, 10, 20)))
     both(shard(.17, .42, (.33, -.62, .48), GLOW, lean=(.05, -.05)))
@@ -90,10 +92,11 @@ def cinder_mine():
     # Arm and head
     block((.7, 1.9, .32), (0, -.7, 1.42), DARK)
     both(block((.08, 1.3, .12), (.37, -.65, 1.4), STEEL))
-    block((.86, .74, .3), (0, -1.95, 1.32), STONE)
-    wedge((.86, .74, .2), (0, -1.95, 1.57), STONE)
-    block((.52, .52, .1), (0, -2, 1.14), BRASS)
-    block((.38, .38, .08), (0, -2, 1.07), GLOW)
+    with moving("kick"):
+        block((.86, .74, .3), (0, -1.95, 1.32), STONE)
+        wedge((.86, .74, .2), (0, -1.95, 1.57), STONE)
+        block((.52, .52, .1), (0, -2, 1.14), BRASS)
+        block((.38, .38, .08), (0, -2, 1.07), GLOW)
     both(block((.28, .26, .24), (.62, -.6, .52), STONE, turn=(10, 15, 25)))
     both(shard(.13, .26, (.4, -.68, .42), GLOW, lean=(.04, -.03)))
 
@@ -107,10 +110,11 @@ def hammer_gate():
     both(wedge((.32, .5, .9), (1.78, 0, .78), STEEL, high="-x"))
     both(cylinder(.1, .1, (1.42, -.32, 1.4), BRASS, sides=8, turn=(90, 0, 0)))
     block((3.3, .66, .26), (0, 0, 1.8), DARK)
-    block((.3, .3, .44), (0, 0, 1.5), STEEL)
-    block((1.3, .8, .34), (0, 0, 1.2), DARK)
-    both(block((.16, .86, .4), (.42, 0, 1.2), STEEL))
-    block((1.1, .6, .06), (0, 0, 1.01), GLOW)
+    with moving("press"):
+        block((.3, .3, .44), (0, 0, 1.5), STEEL)
+        block((1.3, .8, .34), (0, 0, 1.2), DARK)
+        both(block((.16, .86, .4), (.42, 0, 1.2), STEEL))
+        block((1.1, .6, .06), (0, 0, 1.01), GLOW)
 
 
 def bellows_gate():
@@ -119,11 +123,12 @@ def bellows_gate():
     upgrade_beam(1)
     both(block((.98, 1.8, .3), (1.5, 0, .15), DARK))
     for s in (-1, 1):
-        for i in range(3):
-            low = .3 + i * .34
-            hip((.84, 1.4), (s * 1.5, 0, low), .17, (.14, .14), STONE, down=True)
-            hip((.84, 1.4), (s * 1.5, 0, low + .17), .17, (.14, .14), STONE)
-            block((.9, 1.46, .05), (s * 1.5, 0, low + .17), GLOW if i == 1 else DARK)
+        with moving("pump_" + ("a" if s < 0 else "b")):
+            for i in range(3):
+                low = .3 + i * .34
+                hip((.84, 1.4), (s * 1.5, 0, low), .17, (.14, .14), STONE, down=True)
+                hip((.84, 1.4), (s * 1.5, 0, low + .17), .17, (.14, .14), STONE)
+                block((.9, 1.46, .05), (s * 1.5, 0, low + .17), GLOW if i == 1 else DARK)
     both(block((.78, 1.2, .14), (1.5, 0, 1.38), DARK))
     both(block((.24, .4, .2), (1.1, 0, .64), STEEL))
     block((3.1, .3, .18), (0, 0, 1.53), STEEL)
@@ -172,9 +177,10 @@ def rivet_gate():
     both(block((.12, .1, .5), (1.52, -.38, .74), GLOW))
     both(wedge((.6, .4, .5), (1.52, .56, .56), DARK, high="-y"))
     block((2.6, .3, .2), (0, 0, 1.4), DARK)
-    for x in (-.45, 0, .45):
-        block((.2, .36, .26), (x, 0, 1.38), STEEL)
-        block((.12, .2, .1), (x, 0, 1.21), GLOW)
+    with moving("press"):
+        for x in (-.45, 0, .45):
+            block((.2, .36, .26), (x, 0, 1.38), STEEL)
+            block((.12, .2, .1), (x, 0, 1.21), GLOW)
 
 
 def switch_belt():
@@ -197,6 +203,6 @@ def forge_lamp():
 
 ITEMS = [ember_conveyor, quick_conveyor, ore_mine, small_furnace, spark_arch,
          cinder_mine, hammer_gate, bellows_gate, coil_tunnel, brick_furnace, forge_lamp,
-         rivet_gate, switch_belt] + tier_shapes.ITEMS
+         rivet_gate, switch_belt] + tier_shapes.ITEMS + mobility_shapes.ITEMS
 MINES = [ore_mine, cinder_mine] + tier_shapes.MINES
 UPGRADERS = [spark_arch, hammer_gate, bellows_gate, coil_tunnel, rivet_gate] + tier_shapes.UPGRADERS

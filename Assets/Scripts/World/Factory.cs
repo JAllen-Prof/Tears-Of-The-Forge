@@ -16,16 +16,23 @@ public class Factory : MonoBehaviour
 
     readonly Dictionary<Vector2Int, PlacedItem> occupied = new();
     readonly List<PlacedItem> items = new();
+    readonly FactoryHistory history = new();
+    MachineMotion motion;
 
     public Material BeltFlowMaterial => beltFlowMaterial;
     public Baseplate Baseplate => baseplate;
     public IReadOnlyList<PlacedItem> Items => items;
+    public FactoryHistory History => history;
 
     /// How many saved items had no room and went back to the inventory, for example after
     /// an update made an item bigger.
     public int ReturnedOnLoad { get; private set; }
 
-    void Awake() => LoadAll();
+    void Awake()
+    {
+        motion = GetComponent<MachineMotion>();
+        LoadAll();
+    }
 
     void OnEnable() => PlayerData.WasReset += LoadAll;
 
@@ -92,6 +99,7 @@ public class Factory : MonoBehaviour
     public int PlaceAll(ItemDefinition item, IReadOnlyList<Vector2Int> corners, int rotation)
     {
         int count = 0;
+        var edit = new FactoryEdit();
         PlayerData.Batch(() =>
         {
             foreach (Vector2Int corner in corners)
@@ -100,9 +108,12 @@ public class Factory : MonoBehaviour
                 PlacedRecord record = PlayerData.TryPlace(item, corner, rotation);
                 if (record == null) break;
                 Spawn(item, record).PlayDrop(count == 0);
+                edit.Add(record, null, record.Copy());
                 count++;
             }
         });
+        edit.Label = count == 1 ? $"placed {item.DisplayName}" : $"placed {count} × {item.DisplayName}";
+        history.Add(edit);
         UpdateNeighbours();
         return count;
     }
@@ -117,16 +128,20 @@ public class Factory : MonoBehaviour
         }
         // All leave before the first arrives, because one may land where another stood.
         foreach (var (placed, _, _) in moves) SetOccupied(placed, false);
+        var edit = new FactoryEdit { Label = $"moved {Describe(moves[0].placed, moves.Count)}" };
         PlayerData.Batch(() =>
         {
             foreach (var (placed, corner, rotation) in moves)
             {
+                PlacedRecord before = placed.Record.Copy();
                 PlayerData.MovePlaced(placed.Record, corner, rotation);
+                edit.Add(placed.Record, before, placed.Record.Copy());
                 SetOccupied(placed, true);
                 Pose pose = GetPose(placed.Cells, rotation);
                 placed.transform.SetPositionAndRotation(pose.position, pose.rotation);
             }
         });
+        history.Add(edit);
         UpdateNeighbours();
         return true;
     }
@@ -134,35 +149,46 @@ public class Factory : MonoBehaviour
     /// Turns belts around, with everything that lies on them.
     public void Reverse(IReadOnlyList<PlacedItem> belts)
     {
+        var edit = new FactoryEdit { Label = $"turned {Describe(belts[0], belts.Count)}" };
         PlayerData.Batch(() =>
         {
             foreach (PlacedItem belt in belts)
             {
+                PlacedRecord before = belt.Record.Copy();
                 PlayerData.MovePlaced(belt.Record, belt.Record.Corner, (belt.Record.rotation + 2) % 4);
+                edit.Add(belt.Record, before, belt.Record.Copy());
                 belt.transform.rotation = GetPose(belt.Cells, belt.Record.rotation).rotation;
             }
         });
+        history.Add(edit);
         UpdateNeighbours();
     }
 
     /// Changes a choice of a placed item, such as its colour, and saves it.
     public void Change(PlacedItem placed, System.Action<PlacedRecord> change)
     {
+        PlacedRecord before = placed.Record.Copy();
         PlayerData.ChangePlaced(placed.Record, change);
+        var edit = new FactoryEdit { Label = $"changed {placed.Item.DisplayName}" };
+        edit.Add(placed.Record, before, placed.Record.Copy());
+        history.Add(edit);
         placed.ApplyChoices();
         UpdateNeighbours();
     }
 
     public void ReturnToInventory(IReadOnlyList<PlacedItem> returned)
     {
+        var edit = new FactoryEdit { Label = $"picked up {Describe(returned[0], returned.Count)}" };
         PlayerData.Batch(() =>
         {
             foreach (PlacedItem placed in returned)
             {
                 PlayerData.ReturnPlaced(placed.Record);
+                edit.Add(placed.Record, placed.Record.Copy(), null);
                 Remove(placed);
             }
         });
+        history.Add(edit);
         UpdateNeighbours();
     }
 
@@ -170,10 +196,119 @@ public class Factory : MonoBehaviour
     public bool TrySell(PlacedItem placed)
     {
         if (!PlayerData.TrySellPlaced(placed.Record, placed.Item)) return false;
+        var edit = new FactoryEdit { Label = $"sold {placed.Item.DisplayName}", IsSale = true };
+        edit.Add(placed.Record, placed.Record.Copy(), null);
+        history.Add(edit);
         Remove(placed);
         UpdateNeighbours();
         return true;
     }
+
+    /// Takes back the last change, or does it again. Returns false and changes nothing if that is not possible.
+    /// The message tells the player what happened, or why it didn't.
+    public bool TryUndo(bool redo, out string message)
+    {
+        FactoryEdit edit = redo ? history.NextRedo : history.NextUndo;
+        string word = redo ? "redo" : "undo";
+        if (edit == null)
+        {
+            message = $"Nothing to {word}.";
+            return false;
+        }
+        string problem = TryApply(edit, redo);
+        message = problem != null ? $"Can't {word} \"{edit.Label}\". {problem}." : $"{(redo ? "Redid" : "Undid")}: {edit.Label}.";
+        if (problem != null) return false;
+        history.Advance(redo);
+        return true;
+    }
+
+    /// Brings every record of the edit to how it was after it, or before it. Returns why that is not possible, or null.
+    string TryApply(FactoryEdit edit, bool toAfter)
+    {
+        var changes = new List<(PlacedRecord record, PlacedRecord to, ItemDefinition item, PlacedItem placed, bool isPlacing)>();
+        foreach (FactoryEdit.Step step in edit.Steps)
+        {
+            PlacedRecord from = toAfter ? step.Before : step.After, to = toAfter ? step.After : step.Before;
+            PlacedItem placed = from == null ? null : items.Find(i => i.Record == step.Record);
+            if (!ItemCatalog.TryGet(step.Record.id, out ItemDefinition item) || (from != null && placed == null)) return "The item is gone";
+            bool isPlacing = to != null && (from == null || !GetCells(item, from.Corner, from.rotation).Equals(GetCells(item, to.Corner, to.rotation)));
+            changes.Add((step.Record, to, item, placed, isPlacing));
+        }
+
+        // All leave before the first arrives, as in TryMoveAll.
+        foreach (var change in changes)
+        {
+            if (change.placed != null) SetOccupied(change.placed, false);
+        }
+        string problem = FindProblem(edit, changes);
+        if (problem != null)
+        {
+            foreach (var change in changes)
+            {
+                if (change.placed != null) SetOccupied(change.placed, true);
+            }
+            return problem;
+        }
+
+        bool isFirst = true;
+        PlayerData.Batch(() =>
+        {
+            foreach (var (record, to, item, placed, isPlacing) in changes)
+            {
+                if (to == null)
+                {
+                    if (edit.IsSale) PlayerData.TrySellPlaced(record, item);
+                    else PlayerData.ReturnPlaced(record);
+                    Remove(placed);
+                    if (isFirst) GameAudio.Play(edit.IsSale ? Sound.Sell : Sound.PickUp);
+                }
+                else if (placed == null)
+                {
+                    record.CopyFrom(to);
+                    PlayerData.TryRestorePlaced(record, item, edit.IsSale);
+                    Spawn(item, record).PlayDrop(isFirst);
+                }
+                else
+                {
+                    PlayerData.ChangePlaced(record, r => r.CopyFrom(to));
+                    SetOccupied(placed, true);
+                    Pose pose = GetPose(placed.Cells, record.rotation);
+                    placed.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                    placed.ApplyChoices();
+                    if (isPlacing) placed.PlayDrop(isFirst);
+                    else if (isFirst) GameAudio.Play(Sound.Rotate);
+                }
+                isFirst = false;
+            }
+        });
+        UpdateNeighbours();
+        return null;
+    }
+
+    string FindProblem(FactoryEdit edit,
+        List<(PlacedRecord record, PlacedRecord to, ItemDefinition item, PlacedItem placed, bool isPlacing)> changes)
+    {
+        var needed = new Dictionary<ItemDefinition, int>();
+        foreach (var (_, to, item, placed, isPlacing) in changes)
+        {
+            if (to == null && edit.IsSale && !PlayerData.CanSell(item)) return $"This is your last {item.DisplayName}";
+            string problem = isPlacing ? GetProblem(GetCells(item, to.Corner, to.rotation)) : null;
+            if (problem != null) return problem;
+            if (placed != null) continue;
+            if (edit.IsSale)
+            {
+                double price = PlayerData.GetSellPrice(item);
+                if (!PlayerData.CanAfford(price)) return $"You need {ItemText.Money(price)} to buy it back";
+                continue;
+            }
+            needed.TryGetValue(item, out int count);
+            needed[item] = ++count;
+            if (PlayerData.GetCount(item) < count) return $"You don't have enough of {item.DisplayName}";
+        }
+        return null;
+    }
+
+    static string Describe(PlacedItem first, int count) => count == 1 ? first.Item.DisplayName : $"{count} items";
 
     /// The item's model on its own, also used for the placement preview.
     public GameObject CreateModel(ItemDefinition item, Transform parent)
@@ -181,6 +316,7 @@ public class Factory : MonoBehaviour
         if (item.Model != null)
         {
             GameObject model = Instantiate(item.Model, parent, false);
+            if (item.ConveyorSpeed is float speed) BeltSurface.Apply(model, speed);
             foreach (MeshRenderer part in model.GetComponentsInChildren<MeshRenderer>())
             {
                 if (PlacedItem.IsSensor(part.name)) part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -204,6 +340,8 @@ public class Factory : MonoBehaviour
         foreach (PlacedItem placed in GetComponentsInChildren<PlacedItem>(true)) Destroy(placed.gameObject);
         occupied.Clear();
         items.Clear();
+        history.Clear();
+        motion.Clear();
         ReturnedOnLoad = 0;
         // A copy, because returning an item changes the saved list.
         foreach (PlacedRecord record in new List<PlacedRecord>(PlayerData.Placed))
@@ -276,6 +414,7 @@ public class Factory : MonoBehaviour
 
         var placed = root.AddComponent<PlacedItem>();
         placed.Initialize(item, record);
+        motion.Add(placed);
         items.Add(placed);
         SetOccupied(placed, true);
         return placed;
@@ -285,6 +424,7 @@ public class Factory : MonoBehaviour
     {
         SetOccupied(placed, false);
         items.Remove(placed);
+        motion.Remove(placed);
         Destroy(placed.gameObject);
     }
 

@@ -3,6 +3,10 @@
   <ui:Style src="Menu.uss" />
   <ui:VisualElement name="root" class="fill" picking-mode="Ignore">
     <ui:Label name="fps" class="fps hidden" picking-mode="Ignore" />
+    <ui:VisualElement name="songPopup" class="song song--popup song--away" picking-mode="Ignore">
+      <ui:Label text="NOW PLAYING" class="song__label" picking-mode="Ignore" />
+      <ui:Label name="title" class="song__title" picking-mode="Ignore" />
+    </ui:VisualElement>
     <ui:VisualElement name="screen" class="screen screen--dimmed hidden">
       <ui:VisualElement name="home" class="center">
         <ui:VisualElement class="panel">
@@ -15,6 +19,10 @@
       </ui:VisualElement>
       <ui:VisualElement name="settingsPage" class="center hidden">
         <ui:Instance template="Settings" />
+      </ui:VisualElement>
+      <ui:VisualElement name="song" class="song" picking-mode="Ignore">
+        <ui:Label text="NOW PLAYING" class="song__label" picking-mode="Ignore" />
+        <ui:Label name="songTitle" class="song__title" picking-mode="Ignore" />
       </ui:VisualElement>
     </ui:VisualElement>
   </ui:VisualElement>

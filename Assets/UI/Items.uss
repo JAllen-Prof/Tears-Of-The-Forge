@@ -116,7 +116,46 @@
     border-color: var(--plate-light);
 }
 
+/* A color for each thing a key does, on the HUD and in the tips while placing. */
+.key-color--blue { background-color: rgb(43, 88, 134); border-color: rgb(92, 146, 200); }
+
+.key-color--green { background-color: rgb(36, 108, 72); border-color: rgb(82, 168, 122); }
+
+.key-color--purple { background-color: rgb(98, 64, 146); border-color: rgb(152, 116, 204); }
+
+.key-color--red { background-color: rgb(134, 52, 60); border-color: rgb(196, 100, 108); }
+
+.key-color--brown { background-color: rgb(122, 80, 34); border-color: rgb(186, 134, 74); }
+
 .key-hint--small { width: auto; font-size: 16px; }
+
+/* What the keys do while placing, at the right edge */
+
+.key-tips { position: absolute; right: 24px; top: 0; bottom: 0; justify-content: center; }
+
+.key-tips__card {
+    min-width: 300px;
+    padding: 10px 14px;
+    background-color: rgba(24, 26, 34, 0.7);
+    border-width: 2px;
+    border-radius: var(--round);
+    border-color: var(--plate-light);
+}
+
+.key-tip { flex-direction: row; justify-content: space-between; align-items: center; margin: 4px 0; }
+
+.key-tip__text { margin-right: 24px; font-size: 18px; color: var(--text); }
+
+.key-tip__key {
+    min-width: 34px;
+    padding: 4px 10px;
+    font-size: 15px;
+    letter-spacing: 1px;
+    -unity-text-align: middle-center;
+    color: var(--text);
+    border-width: 1px;
+    border-radius: var(--round-small);
+}
 
 .bottom-bar {
     position: absolute;
@@ -193,7 +232,11 @@
 
 .option__label { flex-grow: 1; font-size: 19px; color: var(--text-dim); }
 
-.option__value { width: 124px; font-size: 20px; -unity-text-align: middle-center; }
+.option__field { width: 140px; height: 42px; margin: 0; }
+
+.option__field > .unity-base-text-field__input { padding: 0 8px; font-size: 20px; -unity-text-align: middle-center; }
+
+.option__unit { margin-left: 8px; font-size: 19px; color: var(--text-dim); }
 
 .option__title { margin-bottom: 8px; font-size: 19px; color: var(--text-dim); }
 
@@ -304,12 +347,13 @@
 .side-button__icon { position: absolute; left: 3px; top: 3px; width: 42px; height: 42px; }
 
 /* Category colours, from Docs/STYLE_GUIDE.md. */
-.category-conveyor, .category-mine, .category-upgrader, .category-processor, .category-decoration { padding-left: 48px; font-size: 16px; letter-spacing: 0; }
+.category-conveyor, .category-mine, .category-upgrader, .category-processor, .category-decoration, .category-mobility { padding-left: 48px; font-size: 16px; letter-spacing: 0; }
 .category-conveyor { --tint: rgb(44, 82, 88); --ink: rgb(178, 236, 240); }
 .category-mine { --tint: rgb(44, 66, 102); --ink: rgb(184, 212, 255); }
 .category-upgrader { --tint: rgb(88, 70, 50); --ink: rgb(255, 222, 176); }
 .category-processor { --tint: rgb(98, 46, 52); --ink: rgb(255, 188, 188); }
 .category-decoration { --tint: rgb(30, 88, 62); --ink: rgb(176, 246, 208); }
+.category-mobility { --tint: rgb(74, 54, 104); --ink: rgb(224, 200, 255); }
 
 /* The tier's own design, darkened so the pale text stays readable. */
 .side-button--tier.tier-frost { --tint: rgb(37, 88, 120); }
@@ -672,13 +716,28 @@
 
 .inspect__line { height: 4px; margin-bottom: 8px; border-radius: 2px; }
 
-.inspect__title { margin: 6px 0 4px 0; padding: 0; font-size: 30px; letter-spacing: 2px; -unity-font-style: bold; color: var(--tier); }
+/* The player can change the size of the text in the Index (GameSettings.IndexTextSize). Without one of these it is 100%. */
+.item-screen { --index-title: 30px; --index-text: 20px; --index-small: 18px; --index-related: 16px; }
+
+.index-text-80 { --index-title: 24px; --index-text: 16px; --index-small: 15px; --index-related: 13px; }
+
+.index-text-125 { --index-title: 37px; --index-text: 25px; --index-small: 22px; --index-related: 18px; }
+
+.index-text-150 { --index-title: 44px; --index-text: 30px; --index-small: 26px; --index-related: 20px; }
+
+.index-text-150 .inspect__label { width: 42%; }
+
+.index-text-125 .related__name { height: 50px; }
+
+.index-text-150 .related__name { height: 56px; }
+
+.inspect__title { margin: 6px 0 4px 0; padding: 0; font-size: var(--index-title); letter-spacing: 2px; -unity-font-style: bold; color: var(--tier); }
 
 .inspect__box { margin-bottom: 6px; padding: 8px 14px; background-color: rgba(24, 26, 34, 0.6); border-radius: var(--round); border-width: 2px; border-color: var(--plate-light); }
 
-.inspect__row { flex-direction: row; font-size: 20px; }
+.inspect__row { flex-direction: row; font-size: var(--index-text); }
 
-.inspect__label { width: 34%; margin: 0; padding: 3px 14px 3px 0; -unity-font-style: bold; -unity-text-align: upper-right; }
+.inspect__label { width: 34%; margin: 0; padding: 3px 14px 3px 0; -unity-font-style: bold; -unity-text-align: upper-right; white-space: normal; }
 
 .inspect__value { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0; padding: 3px 0; white-space: normal; }
 
@@ -699,19 +758,19 @@
 
 .related__picture { height: 100px; }
 
-.related__name { height: 44px; margin: 0; padding: 0 2px; font-size: 16px; -unity-text-align: middle-center; white-space: normal; }
+.related__name { height: 44px; margin: 0; padding: 0 2px; font-size: var(--index-related); -unity-text-align: middle-center; white-space: normal; }
 
 .inspect__card { width: 340px; padding: 28px 24px 24px 24px; }
 
 .inspect__icon { height: 288px; }
 
-.inspect__name { margin: 16px 0 12px 0; padding: 0; font-size: 30px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
+.inspect__name { margin: 16px 0 12px 0; padding: 0; font-size: var(--index-title); -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
 
 .inspect__strip {
     margin: 10px 0 0 0;
     padding: 8px 0;
     align-items: center;
-    font-size: 20px;
+    font-size: var(--index-text);
     -unity-text-align: middle-center;
     background-color: rgb(24, 26, 34);
     border-width: 2px;
@@ -721,4 +780,4 @@
 
 .inspect__strip-title { -unity-font-style: bold; }
 
-.inspect__status { margin: 0; padding: 10px 0; font-size: 18px; letter-spacing: 1px; -unity-text-align: middle-center; color: var(--text-dim); border-radius: var(--round); border-width: 2px; border-color: var(--plate-light); }
+.inspect__status { margin: 0; padding: 10px 0; font-size: var(--index-small); letter-spacing: 1px; -unity-text-align: middle-center; color: var(--text-dim); border-radius: var(--round); border-width: 2px; border-color: var(--plate-light); }

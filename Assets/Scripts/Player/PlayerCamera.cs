@@ -33,6 +33,8 @@ public class PlayerCamera : MonoBehaviour
     InputMode inputMode = InputMode.On;
     // Whether the look button went down beside the menus instead of on them.
     bool startedInWorld;
+    // Where the cursor was when the drag began, while the settings keep it there.
+    Vector2? heldCursor;
 
     public float Yaw { get; private set; }
     public bool IsFirstPerson => distance < FirstPersonDistance;
@@ -84,7 +86,11 @@ public class PlayerCamera : MonoBehaviour
 
     void Update()
     {
-        if (inputMode == InputMode.Off) return;
+        if (inputMode == InputMode.Off)
+        {
+            DragDistance = 0f;
+            return;
+        }
         // Kept on the frame of release, which is when a quick press counts as a click.
         if (lookHold.WasPressedThisFrame() || (!lookHold.IsPressed() && !lookHold.WasReleasedThisFrame()))
         {
@@ -100,7 +106,7 @@ public class PlayerCamera : MonoBehaviour
             if (fromPointer) DragDistance += look.ReadValue<Vector2>().magnitude;
 
             // Mouse delta is already per frame; a stick is a rate, so it needs deltaTime.
-            Vector2 turn = look.ReadValue<Vector2>() * (fromPointer ? mouseSensitivity : stickSpeed * Time.deltaTime);
+            Vector2 turn = look.ReadValue<Vector2>() * (fromPointer ? mouseSensitivity * GameSettings.MouseSensitivityScale : stickSpeed * Time.deltaTime);
             Yaw = Mathf.Repeat(Yaw + turn.x, 360f);
             pitch = Mathf.Clamp(pitch - turn.y, minPitch, maxPitch);
         }
@@ -115,6 +121,14 @@ public class PlayerCamera : MonoBehaviour
 
     void LateUpdate()
     {
+        Pose pose = GetPose();
+        transform.SetPositionAndRotation(pose.position, pose.rotation);
+        SetBodyHidden(Vector3.Distance(pose.position, target.position + Vector3.up * eyeHeight) < FirstPersonDistance);
+    }
+
+    /// Where the camera belongs now. Also used by the intro, which ends there.
+    public Pose GetPose()
+    {
         Quaternion rotation = Quaternion.Euler(pitch, Yaw, 0f);
         Vector3 eye = target.position + Vector3.up * eyeHeight;
         Vector3 back = rotation * Vector3.back;
@@ -127,15 +141,29 @@ public class PlayerCamera : MonoBehaviour
             actual = hit.distance;
         }
 
-        transform.SetPositionAndRotation(eye + back * actual, rotation);
-        SetBodyHidden(actual < FirstPersonDistance);
+        return new Pose(eye + back * actual, rotation);
     }
 
     /// Keeps the cursor inside the window during a drag. It is never locked, because that would hide it.
-    static void SetDragging(bool dragging)
+    void SetDragging(bool dragging)
     {
         Cursor.lockState = dragging ? CursorLockMode.Confined : CursorLockMode.None;
         Cursor.visible = true;
+        HoldCursor(dragging && GameSettings.HoldCursor.Value == 1);
+    }
+
+    /// Puts the cursor back every frame. Turning reads how far the mouse itself moves, so it goes on as usual.
+    void HoldCursor(bool hold)
+    {
+        Mouse mouse = Mouse.current;
+        if (!hold || mouse == null)
+        {
+            heldCursor = null;
+            return;
+        }
+        Vector2 position = mouse.position.ReadValue();
+        heldCursor ??= position;
+        if ((position - heldCursor.Value).sqrMagnitude > 0.25f) mouse.WarpCursorPosition(heldCursor.Value);
     }
 
     void SetBodyHidden(bool hidden)

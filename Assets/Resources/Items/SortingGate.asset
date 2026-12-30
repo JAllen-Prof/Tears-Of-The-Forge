@@ -40,4 +40,4 @@ MonoBehaviour:
   sellMultiplier: 1
   alwaysOwned: 0
   soldInShop: 1
-  shopPrice: 500000
+  shopPrice: 50000000

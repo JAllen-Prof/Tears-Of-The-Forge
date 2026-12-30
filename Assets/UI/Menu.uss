@@ -199,7 +199,7 @@
 .settings__title { flex-grow: 1; margin-bottom: 0; }
 
 /* One height for all tabs, so switching never moves the panel. */
-.settings__page { height: 550px; }
+.settings__page { height: 606px; }
 
 .settings__reset { width: 330px; margin: 0 14px 0 0; }
 
@@ -368,3 +368,127 @@
 .pause__title { margin-bottom: 4px; }
 
 .pause__info { margin-bottom: 24px; }
+
+/* The name of the music, in the corner of the pause menu. Slides in just after the menu. */
+
+.song {
+    position: absolute;
+    left: 40px;
+    bottom: 36px;
+    padding: 14px 28px 16px 24px;
+    background-color: var(--panel);
+    border-width: 2px;
+    border-color: var(--plate-light);
+    border-radius: var(--round);
+    transition-property: opacity, translate;
+    transition-duration: 0.3s;
+    transition-delay: 0.1s;
+    transition-timing-function: ease-out;
+}
+
+.opening .song { opacity: 0; translate: -40px 0; transition-duration: 0s; transition-delay: 0s; }
+
+/* The card that names a new song slides in, and fades away slowly. */
+.song--popup { transition-duration: 0.4s; transition-delay: 0s; }
+
+.song--away { opacity: 0; translate: -40px 0; transition-duration: 1.2s; }
+
+.song__label { margin: 0; padding: 0; font-size: 16px; letter-spacing: 3px; color: var(--text-dim); }
+
+.song__title { margin: 2px 0 0 0; padding: 0; font-size: 26px; color: var(--text); -unity-font-style: bold; }
+
+/* Main menu: the forge shows on the right, the text stands on a dark edge. */
+
+.menu-shade {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 62%;
+    background-image: url("MenuShade.png");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgb(5, 5, 9);
+}
+
+.title--glow {
+    text-shadow: 0 0 22px rgba(255, 106, 31, 0.55);
+    transition-property: text-shadow;
+    transition-duration: 1.5s;
+    transition-timing-function: ease-in-out;
+}
+
+.title--bright { text-shadow: 0 0 34px rgba(255, 106, 31, 0.95); }
+
+.title--menu { font-size: 138px; letter-spacing: 10px; margin-top: -14px; }
+
+.enter { transition-property: opacity, translate, background-color, border-color, padding-left, text-shadow; transition-duration: 0.3s, 0.3s, 0.12s, 0.12s, 0.12s, 1.5s; transition-timing-function: ease-out; }
+
+.enter--waiting { opacity: 0; translate: -40px 0; }
+
+.button--main { height: 96px; justify-content: center; align-items: flex-start; border-color: var(--ember); }
+
+.button__title { padding: 0; margin: 0; font-size: 32px; letter-spacing: 3px; -unity-font-style: bold; }
+
+.button__info { padding: 0; margin: 2px 0 0 0; font-size: 19px; letter-spacing: 0; color: var(--text-dim); }
+
+.version { position: absolute; left: 140px; bottom: 36px; font-size: 18px; color: var(--text-dim); }
+
+/* Intro */
+
+.intro__bar { position: absolute; left: 0; right: 0; height: 11%; background-color: rgb(5, 5, 9); transition-property: translate; transition-duration: 1.4s; transition-timing-function: ease-in-out; }
+
+.intro__bar--top { top: 0; }
+
+.intro__bar--bottom { bottom: 0; }
+
+.intro__bar--top.intro__bar--open { translate: 0 -100%; }
+
+.intro__bar--bottom.intro__bar--open { translate: 0 100%; }
+
+.intro__text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 15%;
+    font-size: 40px;
+    letter-spacing: 2px;
+    -unity-text-align: middle-center;
+    text-shadow: 0 2px 8px rgba(5, 5, 9, 0.9);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.6s;
+}
+
+.intro__text--shown { opacity: 1; }
+
+.intro__title {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.7s;
+}
+
+/* Lands together with the hammer, so it appears at once. */
+.intro__title--shown { opacity: 1; transition-duration: 0.05s; }
+
+.intro__name { font-size: 190px; letter-spacing: 18px; }
+
+.intro__line { width: 420px; margin-bottom: 0; }
+
+.intro__skip { position: absolute; right: 60px; bottom: 26px; width: 150px; height: 56px; margin: 0; font-size: 22px; }
+
+.intro__skip.hidden { display: none; }
