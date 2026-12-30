@@ -5,8 +5,6 @@ machines and sell it, until your first few blocks have grown into towering monol
 
 This project is made with an AI assistant, this project will never be sold for monetary gain and is simply used as a learning device and for fun, all music, concepts and balancing are done by a human and everything is tested.
 
-![The main menu, with the burning forge behind it](Docs/Screenshots/main-menu.jpg)
-
 Made with Unity 6 and the Universal Render Pipeline. The game is in development, and its numbers are still being balanced.
 
 ## Features
