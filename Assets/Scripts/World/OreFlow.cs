@@ -28,7 +28,7 @@ public class OreFlow : MonoBehaviour
     const float MaxAge = 180f;
     const float RemoveBelowY = -25f;
     // A longer frame is split up, or fast ore could cross a gate in one step and never be pushed.
-    const float MaxStepTime = 0.05f;
+    const float MaxStepTime = 0.025f;
 
     // However much ore there is, so sparks never cost much.
     const float MaxSparksPerSecond = 60f;
@@ -44,6 +44,7 @@ public class OreFlow : MonoBehaviour
     readonly List<Ore> ores = new();
     ObjectPool<Ore> pool;
     Factory factory;
+    MachineMotion motion;
     Material[] plainMaterials;
     float sparksWanted;
     readonly List<PlacedItem> receivers = new();
@@ -56,6 +57,7 @@ public class OreFlow : MonoBehaviour
     void Awake()
     {
         factory = GetComponent<Factory>();
+        motion = GetComponent<MachineMotion>();
         plainMaterials = oreModel.GetComponentInChildren<MeshRenderer>().sharedMaterials;
         pool = new ObjectPool<Ore>(
             () =>
@@ -142,6 +144,7 @@ public class OreFlow : MonoBehaviour
         ore.Transform.SetPositionAndRotation(ore.Position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         ores.Add(ore);
         GameAudio.PlayAt(Sound.OreDrop, ore.Position);
+        motion.Work(mine, ore.Position);
     }
 
     bool Advance(Ore ore, float deltaTime, ref double earned)
@@ -217,9 +220,11 @@ public class OreFlow : MonoBehaviour
         for (int i = 0; i < TeleportSparks; i++) Spark(ore);
     }
 
-    static void Upgrade(Ore ore, PlacedItem upgrader)
+    void Upgrade(Ore ore, PlacedItem upgrader)
     {
         ItemDefinition item = upgrader.Item;
+        double before = ore.Value;
+        int tags = ore.Tags.Count;
         if (item.UpgradeKind == UpgradeKind.Stepped)
         {
             // The cap is the limit, so every pass counts.
@@ -232,6 +237,14 @@ public class OreFlow : MonoBehaviour
             else ore.Value *= item.ValueMultiplier;
         }
         ore.Tags.UnionWith(item.OreTags);
+        if (ore.Value != before || ore.Tags.Count != tags)
+        {
+            motion.Work(upgrader, ore.Position);
+            return;
+        }
+        // The use limit or value cap is reached.
+        motion.Reject(upgrader);
+        GameAudio.PlayAt(Sound.Reject, ore.Position);
     }
 
     /// Returns false when it is gone: sold, stuck, on the baseplate, or fallen off the world.
@@ -284,6 +297,7 @@ public class OreFlow : MonoBehaviour
         if ((ore.Position - target).sqrMagnitude > PadReach * PadReach) return true;
         earned += ore.Value * pad.Item.SellMultiplier;
         GameAudio.PlayAt(Sound.OreSold, ore.Position);
+        motion.Work(pad, ore.Position);
         return false;
     }
 
@@ -296,6 +310,12 @@ public class OreFlow : MonoBehaviour
         float side = Vector3.Dot(ore.Position - t.position, t.right);
         float sideways = Vector3.Dot(ore.Velocity, t.right);
         if (!isPushed && Mathf.Abs(side) >= BeltRim && side * sideways > 0f) ore.Velocity -= t.right * sideways;
+        if (isPushed)
+        {
+            // Fast ore must not shoot past a gate that pushes it aside.
+            float along = Vector3.Dot(ore.Velocity, t.forward);
+            if (Vector3.Dot(ore.Position - t.position, t.forward) >= BeltRim && along > 0f) ore.Velocity -= t.forward * along;
+        }
         Vector3 next = ore.Position + ore.Velocity * deltaTime;
 
         // Wait at the edge of anything ore can't pass through.
@@ -320,7 +340,7 @@ public class OreFlow : MonoBehaviour
         return uses < upgrader.Item.UseLimit;
     }
 
-    /// Ore can't enter mines, decorations or the pillars beside an upgrader's belt.
+    /// Ore can't enter mines, decorations, mobility items or the pillars beside an upgrader's belt.
     static bool IsSolid(PlacedItem placed, Vector3 position)
     {
         if (placed == null) return false;
@@ -328,6 +348,7 @@ public class OreFlow : MonoBehaviour
         {
             case ItemTag.Mine:
             case ItemTag.Decoration:
+            case ItemTag.Mobility:
                 return true;
             case ItemTag.Upgrader:
                 Transform t = placed.transform;

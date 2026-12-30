@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// The placed items inside a box that the player drags over the baseplate, with an outline around each.
+/// The placed items that the player picked, one by one or with a box over the baseplate, with an outline around each.
 public class ItemSelection
 {
     // Lifts the outlines to the surface of the belts, which would hide them.
@@ -12,6 +12,8 @@ public class ItemSelection
     readonly GridFrame areaFrame;
     readonly List<GridFrame> frames = new();
     readonly List<PlacedItem> items = new();
+    // What was selected before the box, and stays selected.
+    readonly List<PlacedItem> kept = new();
     Vector2Int start;
     RectInt area;
 
@@ -24,9 +26,13 @@ public class ItemSelection
         areaFrame = new GridFrame(factory.transform);
     }
 
-    public void Begin(Vector2Int cell)
+    /// Starts a box. With `keep`, it adds to what is already selected.
+    public void Begin(Vector2Int cell, bool keep = false)
     {
-        Clear();
+        if (!keep) Clear();
+        kept.Clear();
+        kept.AddRange(items);
+        area = default;
         start = cell;
     }
 
@@ -40,10 +46,34 @@ public class ItemSelection
         areaFrame.Show(factory.GetPose(area, 0).position, area.size, material);
 
         items.Clear();
+        items.AddRange(kept);
         foreach (PlacedItem placed in factory.Items)
         {
-            if (placed.Cells.Overlaps(area)) items.Add(placed);
+            if (placed.Cells.Overlaps(area) && !kept.Contains(placed)) items.Add(placed);
         }
+        ShowFrames();
+    }
+
+    public void Set(IReadOnlyList<PlacedItem> selected)
+    {
+        Clear();
+        items.AddRange(selected);
+        ShowFrames();
+    }
+
+    /// Adds the item, or takes it out when it was selected. Returns whether it is selected now.
+    public bool Toggle(PlacedItem placed)
+    {
+        bool added = !items.Remove(placed);
+        if (added) items.Add(placed);
+        ShowFrames();
+        return added;
+    }
+
+    public bool Contains(PlacedItem placed) => items.Contains(placed);
+
+    void ShowFrames()
+    {
         while (frames.Count < items.Count) frames.Add(new GridFrame(factory.transform));
         for (int i = 0; i < frames.Count; i++)
         {
@@ -59,6 +89,7 @@ public class ItemSelection
     {
         area = default;
         items.Clear();
+        kept.Clear();
         areaFrame.Hide();
         foreach (GridFrame frame in frames) frame.Hide();
     }

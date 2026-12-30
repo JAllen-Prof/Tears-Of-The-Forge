@@ -8,10 +8,12 @@ public static class ItemText
 {
     static readonly string[] Suffixes = { "", "K", "M", "B", "T", "Qd", "Qn", "Sx", "Sp", "Oc", "No", "Dc" };
 
-    /// For example $950, $2.5K or $1.25M. Rounds down, so it never shows more than there is.
+    /// For example $950, $2.5K or $1.25M, or $2.5e3 and $1.25e6 in scientific notation. Rounds down, so it never shows
+    /// more than there is.
     public static string Money(double amount)
     {
         if (double.IsPositiveInfinity(amount)) return "$∞";
+        if (GameSettings.IsScientific && amount >= 1000) return Scientific(amount);
         int suffix = 0;
         while (amount >= 1000 && suffix < Suffixes.Length - 1)
         {
@@ -20,6 +22,38 @@ public static class ItemText
         }
         double shown = suffix == 0 ? Math.Floor(amount) : Math.Floor(amount * 100 + 1e-6) / 100;
         return "$" + shown.ToString("0.##", CultureInfo.InvariantCulture) + Suffixes[suffix];
+    }
+
+    static string Scientific(double amount)
+    {
+        int exponent = (int)Math.Floor(Math.Log10(amount));
+        double shown = Math.Floor(amount / Math.Pow(10, exponent) * 100 + 1e-6) / 100;
+        // The logarithm can be a hair off at a power of ten.
+        if (shown >= 10)
+        {
+            shown /= 10;
+            exponent++;
+        }
+        return "$" + shown.ToString("0.##", CultureInfo.InvariantCulture) + "e" + exponent.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// Reads money both ways Money writes it, in capitals or not: 950, $2.5K, 1.25qn or 2.5e6. False if it is anything else.
+    public static bool TryParseMoney(string text, out double amount)
+    {
+        amount = 0;
+        text = (text ?? "").Replace("$", "").Replace(",", "").Replace(" ", "");
+        if (text != "" && char.IsDigit(text[^1])
+            && double.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out amount))
+        {
+            return !double.IsInfinity(amount);
+        }
+        int letters = 0;
+        while (letters < text.Length && !char.IsLetter(text[letters])) letters++;
+        string suffix = text.Substring(letters);
+        int power = Array.FindIndex(Suffixes, s => s.Equals(suffix, StringComparison.OrdinalIgnoreCase));
+        if (power < 0 || !double.TryParse(text.Substring(0, letters), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount)) return false;
+        amount *= Math.Pow(1000, power);
+        return true;
     }
 
     /// How many the player has in the inventory.
@@ -78,6 +112,20 @@ public static class ItemText
             case ItemTag.Processor:
                 yield return ("Pays", item.SellMultiplier == 1 ? "The ore's full value" : $"×{Number(item.SellMultiplier)} the ore's value");
                 break;
+            case ItemTag.Mobility:
+                string power = Number(item.MobilityPower);
+                yield return item.MobilityKind switch
+                {
+                    MobilityKind.Spring => ("Throws You", power + " m up"),
+                    MobilityKind.Boost => ("Pushes You", power + " m/s"),
+                    MobilityKind.Slingshot => ("Throws You", power + " m forward"),
+                    MobilityKind.Updraft => ("Lifts You", power + " m up"),
+                    MobilityKind.Blink => ("Takes You", "To the next one"),
+                    MobilityKind.SpeedInfuser => ("Your Speed", $"×{power}, for good"),
+                    MobilityKind.JumpInfuser => ("Your Jump", $"×{power}, for good"),
+                    _ => ("Speed and Jump", "Back to normal"),
+                };
+                break;
         }
     }
 
@@ -91,7 +139,7 @@ public static class ItemText
     public static bool Finds(string search, ItemDefinition item) =>
         string.IsNullOrWhiteSpace(search) || item.DisplayName.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    public static string Category(ItemTag tag) => Tag(tag) + "S";
+    public static string Category(ItemTag tag) => tag == ItemTag.Mobility ? Tag(tag) : Tag(tag) + "S";
 
     /// USS class that sets the --tier colour for an element and its children.
     public static string TierClass(ItemTier tier) => "tier-" + tier.ToString().ToLowerInvariant();

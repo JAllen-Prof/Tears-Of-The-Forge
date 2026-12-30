@@ -4,7 +4,7 @@ A mine's nozzle is 1 m past its front edge. OreOutput on the item asset must mat
 import math
 from forge_style import block
 from shape_parts import (DARK, STEEL, BRASS, STONE, DOWN, wedge, cylinder, ball, shard, gem, both, all_four, walls, hip,
-                         belt, side_walls, upgrade_beam, scan_line, side_lips, sell_pad, deck)
+                         belt, side_walls, upgrade_beam, scan_line, side_lips, sell_pad, deck, moving)
 
 FROST, VERDANT, ARCANE = "M_Glow_Frost", "M_Glow_Verdant", "M_Glow_Arcane"
 
@@ -21,12 +21,13 @@ def plinth(w, h, glow):
 
 def head(y, z, s, glow):
     """The blunt head of a mine with its nozzle, s times as big as the smallest. The glowing opening is at (0, y, z)."""
-    block((1.1 * s, 1.1 * s, .34 * s), (0, y, z + .42 * s), DARK)
-    block((1.1 * s, .5 * s, .26 * s), (0, y + .3 * s, z + .72 * s), DARK)
-    wedge((1.1 * s, .6 * s, .26 * s), (0, y - .25 * s, z + .72 * s), DARK)
-    both(block((.12 * s, .75 * s, .2 * s), (.57 * s, y, z + .44 * s), STEEL))
-    block((.68 * s, .68 * s, .16 * s), (0, y, z + .2 * s), BRASS)
-    block((.48 * s, .48 * s, .14 * s), (0, y, z + .07 * s), glow)
+    with moving("kick"):
+        block((1.1 * s, 1.1 * s, .34 * s), (0, y, z + .42 * s), DARK)
+        block((1.1 * s, .5 * s, .26 * s), (0, y + .3 * s, z + .72 * s), DARK)
+        wedge((1.1 * s, .6 * s, .26 * s), (0, y - .25 * s, z + .72 * s), DARK)
+        both(block((.12 * s, .75 * s, .2 * s), (.57 * s, y, z + .44 * s), STEEL))
+        block((.68 * s, .68 * s, .16 * s), (0, y, z + .2 * s), BRASS)
+        block((.48 * s, .48 * s, .14 * s), (0, y, z + .07 * s), glow)
 
 
 def beam(start, end, width, height, mat, x=0):
@@ -125,12 +126,13 @@ def chill_press():
     both(block((.26, 2, .26), (1.5, 0, 2.6), STEEL))
     block((1.5, 2.2, .26), (0, 0, 3.2), STONE)
     both(cylinder(.1, .9, (.55, 0, 2.7), STEEL, sides=8))
-    block((1.9, 1.5, .6), (0, 0, 1.8), DARK)
-    hip((1.8, 1.4), (0, 0, 2.1), .25, (.3, .3), DARK)
-    block((1.7, 1.3, .1), (0, 0, 1.47), FROST)
-    for i, x in enumerate((-.6, -.2, .22, .6)):
-        for y in (-.4, .02, .42):
-            shard(.3, .22 + .06 * ((i * 2 + round(y * 5)) % 3), (x, y, 1.44), FROST, lean=(.03, .02), turn=DOWN)
+    with moving("press"):
+        block((1.9, 1.5, .6), (0, 0, 1.8), DARK)
+        hip((1.8, 1.4), (0, 0, 2.1), .25, (.3, .3), DARK)
+        block((1.7, 1.3, .1), (0, 0, 1.47), FROST)
+        for i, x in enumerate((-.6, -.2, .22, .6)):
+            for y in (-.4, .02, .42):
+                shard(.3, .22 + .06 * ((i * 2 + round(y * 5)) % 3), (x, y, 1.44), FROST, lean=(.03, .02), turn=DOWN)
     both(block((.66, 1.4, .62), (1.6, 0, .7), DARK))
     both(block((.06, 1.2, .2), (1.94, 0, .72), FROST))
 
@@ -162,15 +164,16 @@ def frost_rollers():
     both(block((.98, 3.9, .5), (1.5, 0, .25), DARK))
     for y in (-1, 1):
         both(block((.76, 1.3, 1.82), (1.52, y, 1.39), STONE))
-        cylinder(.58, 2.3, (0, y, 1.6), STEEL, turn=(0, 90, 0))
-        cylinder(.63, .3, (0, y, 1.6), FROST, turn=(0, 90, 0))
         both(cylinder(.22, .12, (1.93, y, 1.6), BRASS, sides=8, turn=(0, 90, 0)))
-        for i in range(8):
-            a = 45 * i + 10
-            for x in (-.72, -.4, .4, .72):
-                turn = a + (22 if abs(x) < .5 else 0)
-                at = math.radians(turn)
-                shard(.18, .24, (x, y - math.sin(at) * .54, 1.6 + math.cos(at) * .54), STEEL, turn=(turn, 0, 0))
+        with moving("roll_" + ("a" if y < 0 else "b")):
+            cylinder(.58, 2.3, (0, y, 1.6), STEEL, turn=(0, 90, 0))
+            cylinder(.63, .3, (0, y, 1.6), FROST, turn=(0, 90, 0))
+            for i in range(8):
+                a = 45 * i + 10
+                for x in (-.72, -.4, .4, .72):
+                    turn = a + (22 if abs(x) < .5 else 0)
+                    at = math.radians(turn)
+                    shard(.18, .24, (x, y - math.sin(at) * .54, 1.6 + math.cos(at) * .54), STEEL, turn=(turn, 0, 0))
     both(block((.66, 3.5, .36), (1.5, 0, 2.46), DARK))
     block((3.6, .66, .44), (0, 0, 2.8), DARK)
     both(wedge((.6, .5, .42), (1.4, 0, 3.22), STONE, high="-x"))
@@ -243,7 +246,8 @@ def sorting_gate():
     block((.22, .22, .6), (0, .84, 1.9), STONE)
     block((1.5, .16, .14), (0, .84, 2.16), STEEL)
     both(block((.05, .05, .24), (.62, .84, 1.99), DARK), block((.4, .3, .08), (.62, .84, 1.86), STONE))
-    gem(.26, .5, (0, .84, 2.44), VERDANT)
+    with moving("float"):
+        gem(.26, .5, (0, .84, 2.44), VERDANT)
 
 
 def sender():
@@ -266,7 +270,8 @@ def receiver():
         block((.12, .88, .04), (s * .56, .12, .222), FROST)
     all_four(block((.18, .26, .46), (.9, .8, .33), DARK))
     all_four(shard((.17, .25), 1.1, (.9, .8, .5), STONE, lean=(0, -.1)))
-    gem(.4, .8, (0, .12, 1.5), FROST)
+    with moving("float"):
+        gem(.4, .8, (0, .12, 1.5), FROST)
 
 
 def quench_basin():
@@ -386,11 +391,12 @@ def overgrowth_press():
     foundation(5.8, .6)
     all_four(block((1.2, 1.2, 3.3), (2, 1.9, 2.2), STONE))
     tower([(5.4, 5.2, 3.7, 6), (4.4, 4.2, 6.08, 8), (3.2, 3, 8.08, 9.4)], 0, VERDANT)
-    block((2.4, 2.4, 1.2), (0, 0, 3.2), DARK)
-    block((1.9, 2.2, .16), (0, 0, 2.55), VERDANT)
-    for x in (-.8, 0, .8):
-        for y in (-.85, 0, .85):
-            shard(.5, .28 + .08 * ((x > 0) + (y > 0)), (x, y, 2.62), STONE, lean=(.05, .04), turn=DOWN)
+    with moving("press"):
+        block((2.4, 2.4, 1.2), (0, 0, 3.2), DARK)
+        block((1.9, 2.2, .16), (0, 0, 2.55), VERDANT)
+        for x in (-.8, 0, .8):
+            for y in (-.85, 0, .85):
+                shard(.5, .28 + .08 * ((x > 0) + (y > 0)), (x, y, 2.62), STONE, lean=(.05, .04), turn=DOWN)
     both(block((.2, 3, 1.2), (2.72, 0, 4.7), STEEL))
     shard(1.4, 1.8, (0, 0, 9.3), VERDANT, lean=(.1, .1))
     for x, y, tall in ((1.05, 1, 1.3), (-1.1, .9, 1), (1, -1, .9), (-1, -1.05, 1.4)):
@@ -404,9 +410,10 @@ def pulse_coil():
     upgrade_beam(3, VERDANT)
     foundation(5.8, .6)
     both(cylinder(.45, 7.3, (2, 0, 4.1), STEEL))
-    for i in range(5):
-        both(cylinder(.94 - i * .06, .62, (2, 0, 1.5 + i * 1.3), STONE if i % 2 else DARK))
-        both(cylinder(.6, .24, (2, 0, 2.1 + i * 1.3), VERDANT))
+    with moving("spin", split=True):
+        for i in range(5):
+            both(cylinder(.94 - i * .06, .62, (2, 0, 1.5 + i * 1.3), STONE if i % 2 else DARK))
+            both(cylinder(.6, .24, (2, 0, 2.1 + i * 1.3), VERDANT))
     all_four(wedge((1.2, 1, 2.4), (2.1, 2, 1.78), STONE, high="-y"))
     block((5.4, 1.2, .7), (0, 0, 8), DARK)
     block((1.8, .5, .14), (0, 0, 7.63), VERDANT)
@@ -497,9 +504,11 @@ def arcane_conveyor():
 
 def shards(z, spread, size):
     """Loose crystals that float around a machine, the same on both sides."""
-    both(gem(size * 2, size * 5.2, (spread, .6, z), ARCANE, turn=(0, 12, 0)))
-    both(gem(size * 1.4, size * 4, (spread * .62, -spread * .6, z + size * 3), STONE, turn=(0, -14, 0)))
-    both(gem(size * 1.4, size * 4, (spread * .62, spread * .8, z + size * 2), STONE, turn=(10, -14, 0)))
+    with moving("float_a"):
+        both(gem(size * 2, size * 5.2, (spread, .6, z), ARCANE, turn=(0, 12, 0)))
+    with moving("float_b"):
+        both(gem(size * 1.4, size * 4, (spread * .62, -spread * .6, z + size * 3), STONE, turn=(0, -14, 0)))
+        both(gem(size * 1.4, size * 4, (spread * .62, spread * .8, z + size * 2), STONE, turn=(10, -14, 0)))
 
 
 def base():
@@ -525,7 +534,8 @@ def rune_mine():
     for t in (-1, 1):
         both(shard(1.6, 2.6 if t > 0 else 1.9, (1.35, .6 + t * 1.25, 15), DARK, lean=(.4, t * .4)))
         both(shard((1, 1.2), 1.7, (2.6, .6 + t * 2.2, 11.8), STONE, lean=(.3, t * .3)))
-    gem(2.6, 6, (0, .6, 18.6), ARCANE)
+    with moving("float_c"):
+        gem(2.6, 6, (0, .6, 18.6), ARCANE)
     shards(16.4, 3.6, .6)
     beam((-2.6, 9), (-6, 6.6), 2.4, 1.6, DARK)
     beam((-2.4, 7.4), (-5.6, 5.8), 1, .6, STEEL)
@@ -536,9 +546,10 @@ def rune_mine():
 
 def torn(width, height, z, y, glow, mat=DARK):
     """A rock torn in two, with light in the gap."""
-    shard(width, height, (0, y, z + width * .22), mat, even=True)
-    shard(width, height, (0, y, z - width * .22), mat, turn=DOWN, even=True)
-    block((width * .62, width * .62, width * .62), (0, y, z), glow, turn=(0, 0, 45))
+    with moving("float_c"):
+        shard(width, height, (0, y, z + width * .22), mat, even=True)
+        shard(width, height, (0, y, z - width * .22), mat, turn=DOWN, even=True)
+        block((width * .62, width * .62, width * .62), (0, y, z), glow, turn=(0, 0, 45))
 
 
 def rift_mine():
@@ -615,9 +626,10 @@ def starfall_spire():
     shard(2.4, 4, (0, 0, 20.1), STONE, lean=(.2, 0))
     for x, y, tall in ((1.1, .8, 2.4), (-1.1, -.7, 2.8), (-1, 1, 1.7), (1.1, -1, 1.9)):
         shard(1, tall, (x, y, 20), DARK, lean=(x * .4, y * .4))
-    gem(1.7, 5.4, (0, 0, 9), ARCANE)
-    gem(1.3, 3.2, (0, 0, 9.2), ARCANE, turn=(0, 90, 0))
-    gem(1.3, 4.4, (0, 0, 9.2), ARCANE, turn=(90, 0, 0))
+    with moving("spin"):
+        gem(1.7, 5.4, (0, 0, 9), ARCANE)
+        gem(1.3, 3.2, (0, 0, 9.2), ARCANE, turn=(0, 90, 0))
+        gem(1.3, 4.4, (0, 0, 9.2), ARCANE, turn=(90, 0, 0))
     door(3.65, -2.5, .78, ARCANE)
 
 
@@ -633,11 +645,14 @@ def echo_obelisk():
             hip((2.3, 2.3), (x, y, tall + .65), 1.6, (.7, .7), DARK)
     both(block((1.4, 3.2, 1.6), (3.2, 0, 7), DARK))
     for i, z in enumerate((9, 12.4, 15.8)):
-        cylinder(2 - i * .3, .7, (0, 0, z), DARK, sides=8)
-        cylinder(2.08 - i * .3, .22, (0, 0, z), ARCANE, sides=8)
-        cylinder(1.4 - i * .3, 1.1, (0, 0, z), STONE, sides=8)
-    gem(1.6, 5, (0, 0, 20), ARCANE)
-    gem(1, 2.6, (0, 0, 6.6), ARCANE)
+        with moving("spin_" + "abc"[i]):
+            cylinder(2 - i * .3, .7, (0, 0, z), DARK, sides=8)
+            cylinder(2.08 - i * .3, .22, (0, 0, z), ARCANE, sides=8)
+            cylinder(1.4 - i * .3, 1.1, (0, 0, z), STONE, sides=8)
+    with moving("float_a"):
+        gem(1.6, 5, (0, 0, 20), ARCANE)
+    with moving("float_b"):
+        gem(1, 2.6, (0, 0, 6.6), ARCANE)
     door(3.2, -3.42, .78, ARCANE)
 
 
@@ -654,10 +669,12 @@ def runic_crown():
         block((2.4, .3, .3), (0, y, 11.62), ARCANE)
     both(block((2.3, 3.9, 1.3), (3.4, 0, 12.4), DARK))
     all_four(shard(1.4, 2.4, (3.8, 3.4, 13.1), STONE, lean=(.3, .3)))
-    cylinder(3.3, .34, (0, 0, 16.8), DARK, sides=8)
-    cylinder(3.1, .5, (0, 0, 17.2), ARCANE, sides=8)
-    ring(8, 3.1, 16.9, 12, lambda i, at, turn: shard(1.5, 5 if i % 2 else 3.4, at, DARK if i % 2 else STONE, turn=turn))
-    gem(1.9, 5.2, (0, 0, 20.6), ARCANE)
+    with moving("spin"):
+        cylinder(3.3, .34, (0, 0, 16.8), DARK, sides=8)
+        cylinder(3.1, .5, (0, 0, 17.2), ARCANE, sides=8)
+        ring(8, 3.1, 16.9, 12, lambda i, at, turn: shard(1.5, 5 if i % 2 else 3.4, at, DARK if i % 2 else STONE, turn=turn))
+    with moving("float"):
+        gem(1.9, 5.2, (0, 0, 20.6), ARCANE)
     both(block((1.6, 2.8, 2), (3.4, 0, 1.75), STONE))
     door(3.4, -4.1, .78, ARCANE)
 
@@ -696,13 +713,15 @@ def floating_obelisk():
     block((3.8, 3.8, .4), (0, 0, .2), DARK)
     block((3, 3, .42), (0, 0, .59), STONE)
     block((2, 2, .1), (0, 0, .84), ARCANE)
-    block((1.3, 1.3, 5.5), (0, 0, 5.2), DARK, turn=(0, 0, 45))
-    shard(1.7, 1.9, (0, 0, 7.9), DARK, lean=(.3, 0), turn=(0, 0, 45))
-    shard(1.7, 1.2, (0, 0, 2.5), DARK, lean=(.1, 0), turn=(180, 0, 45))
-    for z in (4, 6.6):
-        block((1.42, 1.42, .24), (0, 0, z), ARCANE, turn=(0, 0, 45))
-    for x, y, z in ((1.25, 1.2, 2.9), (-1.3, 1.1, 2.3), (1.2, -1.3, 2.2), (-1.2, -1.2, 3.1)):
-        gem(.5, 1.3, (x, y, z), STONE, turn=(10 * x, 8 * y, 0))
+    with moving("float_a"):
+        block((1.3, 1.3, 5.5), (0, 0, 5.2), DARK, turn=(0, 0, 45))
+        shard(1.7, 1.9, (0, 0, 7.9), DARK, lean=(.3, 0), turn=(0, 0, 45))
+        shard(1.7, 1.2, (0, 0, 2.5), DARK, lean=(.1, 0), turn=(180, 0, 45))
+        for z in (4, 6.6):
+            block((1.42, 1.42, .24), (0, 0, z), ARCANE, turn=(0, 0, 45))
+    with moving("spin"):
+        for x, y, z in ((1.25, 1.2, 2.9), (-1.3, 1.1, 2.3), (1.2, -1.3, 2.2), (-1.2, -1.2, 3.1)):
+            gem(.5, 1.3, (x, y, z), STONE, turn=(10 * x, 8 * y, 0))
 
 
 ITEMS = [glacier_conveyor, rime_mine, permafrost_mine, chill_press, frost_rollers, cooling_tunnel, icebound_arch, quench_basin, ice_cluster,

@@ -23,7 +23,7 @@ MonoBehaviour:
   placeholderStats: 1
   footprint: {x: 10, y: 10}
   hasConveyorSpeed: 1
-  conveyorSpeed: 8
+  conveyorSpeed: 16
   conveyorKind: 0
   oreValue: 5
   secondsPerOre: 2
@@ -40,4 +40,4 @@ MonoBehaviour:
   sellMultiplier: 1
   alwaysOwned: 0
   soldInShop: 1
-  shopPrice: 4000000000
+  shopPrice: 55000000000000

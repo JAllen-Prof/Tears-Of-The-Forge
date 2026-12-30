@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_BeltTread
+    second: {fileID: 2100000, guid: 9305e1fe1a1579a4bb5035c3639485da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Brass
     second: {fileID: 2100000, guid: 2d19fa9d2cc23c045adbf9a91b7823dc, type: 2}
   - first:

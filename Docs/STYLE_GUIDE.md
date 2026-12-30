@@ -30,6 +30,15 @@ Blender material slots use the same names and are remapped to these on import.
 | `M_Glow_Frost`, `M_Glow_Verdant`, `M_Glow_Arcane` | see below | Emissive, tiers 2 to 4 |
 | `M_Beam_Ember`, `_Frost`, `_Verdant`, `_Arcane` | glow colours, 42% | The see-through sheet of an upgrade beam. For nothing else |
 | `M_OreValue` | tier designs | The text above ore with its value |
+| `M_Molten` | ember | Molten metal: one solid ember glow with faint, broad waves of heat that drift. No cracks or crust. Channel, hot metal |
+| `M_MoltenFall` | ember | The same, falling. Only for the falls |
+| `M_Flame` | yellow to ember | Flames that sway. Needs the vertex colours of `tag_flame` in `forge_style.py` |
+| `M_Lantern` | ember | Lantern glass that flickers |
+| `M_SunShaft` | sunlight | Shafts of light from the windows |
+| `M_Snowscape` | vertex colours | The snowy land outside. Lit by the sun and sky only |
+| `M_Snowfall` | white | The flakes outside the windows |
+| `M_Puff` | grey | Eight-sided puffs: steam, dust and smoke |
+| `M_BeltTread` | `#7C8494` | The running surface of a belt. The texture is 1 m long and moves (`BeltSurface`) |
 | `M_BeltFlow` | the item's glow | Bands of light that run along a belt while it is being placed. White where it doesn't fit |
 | `M_Preview_Valid` | `#E8EAF2` | See-through placement preview and outline: it fits, or it is selected |
 | `M_Highlight` | `#E8EAF2` | Faint sides of the box around the item under the cursor |
@@ -79,12 +88,15 @@ Teal `#2A8C8C`, magenta `#C23B8A`, orange `#E0742E`, purple `#6B3FA0`, deep blue
 - A mine's nozzle reaches 1 m past its front edge, over the middle of a belt placed there.
 - **Every processor sells on a pad of exactly 2 x 2 cells** in its middle (`sell_pad`), a glowing bed under a square grate. Nothing stands on it.
   A bigger processor has a flat floor around it with a slatted chute from every side (`deck`), and its body stands in the corners.
+- **Mobility items** are made for the player's feet, so they stay small in every tier: 2 x 2 cells, or 4 x 4 for a vent. Steps are at most 0.2 m high.
+  Gadgets have a flat plate or grate, and a lip shows where one throws you. Infusers are stepped pedestals with a glowing top: swept fins
+  mean speed, tall spires mean jump, and a low rail means back to normal. More fins or higher spires come with every tier. Shapes: `mobility_shapes.py`.
 - A pad may glow on more of its surface than other parts.
 - **Ore is always the same solid 0.4 m cube** with sharp edges and four flat, square studs on each side, like a plain Roblox part.
   Ores differ only by material, texture and sparks, never by shape. The body is a main material of the mine that made it, the
   studs and sparks its glow colour. The two mines of a tier have different bodies.
 - **Value text:** every ore has its value floating above it, in the design of the tier of its mine (`OreValues`), with a dark outline.
-  It faces the camera, keeps its size on the screen and fades out between 28 and 36 m. It stands still, like the item grids.
+  Players can set its size from 50% to 200%. It faces the camera, keeps its size on the screen and fades out between 28 and 36 m. It stands still, like the item grids.
 - World plants and rocks are faceted low-poly, and may be oversized.
 
 ### Building with parts
@@ -128,7 +140,14 @@ The game takes place on the workshop floor of a giant. `Tools/Blender/make_forge
 - **Parts:** the same sharp-edged parts as the items, only bigger. Trim is at least 0.5 m thick, and two faces that point the same way
   are at least 3 cm apart, because they are seen from far away. The script refuses to export a hall that breaks this.
 - **Closed:** floor, walls and roof leave no gaps. The sky shows only through the windows.
-- **Quiet:** walls and floor are `M_Stone` and `M_DarkPlate`. Ember is the only glow: hearth, lanterns, hot metal and the channel in the floor.
+- **Outside** it is always winter: faceted snowy peaks with violet rock, giant teal pines, snow on the sills and icicles under the window tops. Snow falls slowly.
+  The sky keeps its colours of the day. It never comes inside, and nothing out there glows.
+- **Furnished:** a workbench, crates and kegs, a sword rack and a grindstone stand in the corners outside the channel. Iron plates sit where floor
+  stones meet, and cramps hold some bricks. Small lamp posts at the bridges are for the player's kind.
+- **Quiet:** walls and floor are `M_Stone` and `M_DarkPlate`. Ember is the only glow: hearth, lanterns, hot metal, the falls and the channel in the floor.
+- **Alive:** something always moves, but slowly and far away: fire, molten metal, the power hammer, gears, bellows, swinging chains, steam.
+  One loud moment at a time (the hammer), with long rests. It must never draw the eye away from the factory.
+- **Cold:** in the intro the forge is dead: grey glass, dark metal, moonlight. The fire spreads outward from the hearth.
 - Keep 105 m above the middle free, and everything further than 96 m from the middle, so the largest baseplate and tier 4 machines fit.
   Crimson machines of up to 100 m just fit too.
 
@@ -148,9 +167,15 @@ The game takes place on the workshop floor of a giant. `Tools/Blender/make_forge
 - Weighty and mechanical: slow wind-up, firm stop.
 - Ore and the player swing around belt corners with their momentum. Nothing snaps to a new direction.
 - **Highlight:** the item under the cursor gets a light, see-through box around its cells, as high as the model (`HitboxHighlight`).
-  Many selected items get outlines on the ground instead. Never show both kinds at once.
+  Many selected items get outlines on the ground instead. Never show both kinds at once: while adding to a selection, the hint at the
+  bottom names the item under the cursor.
 - **While placing,** bands of light run along every belt toward its exit, one per metre, at about the speed of the belt.
-- Placed items drop a short way and stop hard, without bouncing.
+- **Machines move:** belts run all the time. Mines kick, presses slam and bellows pump at the moment they work on an ore. Crystals float and
+  rings turn slowly, and faster while they work. An upgrader's beam stays calm when ore is upgraded: only sparks fly. Fast hit, slow return.
+- **When an upgrader can do nothing** for an ore, its beam goes out and flares up twice, in its own colour and at most once a second, with a
+  quiet, dull sound.
+- **Effects of machines** are small: a few sparks in the tier colour and one puff. Far away and in huge factories they are left out.
+- Placed items drop a short way and stop hard, without bouncing. Dust shoots out from under them.
 - Menus open with a 0.14 s slide and fade, and close at once. Buttons react instantly when pressed. Use `UIMotion`.
 - Glows may pulse gently. Sparks and embers rise and match the object's glow colour.
 
@@ -173,9 +198,9 @@ The game takes place on the workshop floor of a giant. `Tools/Blender/make_forge
   boxes (the Shop has its categories as tabs instead) with two columns of buttons. Only one popout is open at a time. Selected choices get a light outline.
   Choices without any items are greyed out.
 - **Category colours** are dark, muted tints with pale text, used for the category buttons: Conveyor teal `#2C5258`,
-  Mine blue `#2C4266`, Upgrader brown `#584632`, Processor red `#622E34`, Decoration green `#1E583E`.
+  Mine blue `#2C4266`, Upgrader brown `#584632`, Processor red `#622E34`, Decoration green `#1E583E`, Mobility violet `#4A3668`.
   Tier buttons are the tier's own design, darkened, with pale text.
-- **Tier** is progression (Ember to Crimson). **Tag** is what the item is: Conveyor, Mine, Upgrader, Processor, Decoration.
+- **Tier** is progression (Ember to Crimson). **Tag** is what the item is: Conveyor, Mine, Upgrader, Processor, Decoration, Mobility.
 - Something the player cannot afford is dimmed, with its price in soft red `#FF8A80`. Always say how much is missing.
 - **Descriptions** say what an item looks like: its shape, material and character, in one short sentence or two (up to about 90 characters).
   They never say what it does. The numbers are stat lines, see `ItemText.Stats`: ore value and time per ore, multiplier, limit
@@ -184,10 +209,18 @@ The game takes place on the workshop floor of a giant. `Tools/Blender/make_forge
 - When a model changes, check that its description still fits.
 - A stat that does not apply shows as "—", never 0 or blank.
 - The mouse cursor is always visible. Never hide or lock it.
+- **While placing or moving,** a small dark card at the right edge lists the keys: what it does on the left, the key in a rounded box on the right.
+- **Key colors** (`key-color--` in `Items.uss`) have pale text and a lighter outline: Inventory and Rotate blue, Shop and Place green, Index and Look purple,
+  Cancel red, Undo and Redo brown. Only for keys on the HUD and in that card.
 - Never write a key name into text. Use `GameControls.Name`, because players can change their controls.
 - The menu beside a placed item is a small dark panel with an outline in the item's tier colour.
   For many selected items the outline is light, because they can be of different tiers.
-  An item's own choices stand above the buttons: colours as a row of swatches, the rest as rows with < and >.
+  An item's own choices stand above the buttons: colours as a row of swatches, the rest as fields to type in. Text that makes no sense brings back the old choice.
+- **Main menu:** the burning forge at dusk with the automaton in front. The left side is darkened for the text, the right stays free.
+  Continue comes first and has the only ember outline. Lines slide in one by one. The title has an ember glow, nothing else does.
+- **Intro:** wide black bars, one short line of text at a time, title together with the hammer. It can always be skipped. Scenes fade through black.
+- **New song:** the same card as in the pause menu slides in at the bottom left for 5 seconds when a song starts, then fades away. Not over an open screen.
+- **Pause menu:** a small card at the bottom left slides in with the name of the song. It is hidden when the music is off.
 - Save slots have a list on the left and the selected slot on the right. Deleting always asks first.
 - Item icons are 256 px, transparent, seen from the front corner. Made by `Tools/Blender/render_item_icons.py`.
 
@@ -213,7 +246,10 @@ An item's design in the UI gets one more colour and one more layer of detail wit
 
 - **Music:** D minor. The menu song (72 bpm, slow and heavy) and the gameplay song (92 bpm, light and steady) are
   arrangements of one theme: soft horns, bells, plucked strings, low drums, a distant anvil. Both loop without a gap.
+  "Embers of the Morning" (100.4 bpm) is the developer's own song with its own melody: bowed strings alone, then the forge joins in layer by layer.
+  "Horns of God" is the developer's recording. "Cinder Waltz" (112 bpm, 3/4) is a small dance for music box, strings and the forge.
 - **Effects:** iron, stone and hammers. Short and weighty. Anything with a pitch uses notes of D minor, to fit the music.
+- **The hall** sounds from where things are: fire, pouring metal, steam, bellows, the winch of the hammer, a chain now and then. Quiet, and always below the machines nearby.
 - One sound per action. A button that buys something plays the buying sound, not also a click.
 - Good news rises in pitch, errors fall. Sounds that repeat all the time (ore, footsteps) are quiet and vary slightly.
 - Set loudness in `Tools/Audio/make_audio.py`, never in code. Music and effects each have a volume setting.
@@ -221,6 +257,7 @@ An item's design in the UI gets one more colour and one more layer of detail wit
 ## 9. Making a new model
 
 Items: add the shape to `Tools/Blender/item_shapes.py` (tier 1) or `tier_shapes.py` (higher tiers), with parts from `shape_parts.py`, then run `make_item_models.py` and `render_item_icons.py`.
+Put parts that move inside `with moving("press"):`, see `shape_parts.py` for the kinds. They get no collider, so never make a wall or a floor of them.
 An upgrader needs one `upgrade_beam` and a place in `UPGRADERS`, or the export stops.
 Set the environment variable `ONLY` to item names to skip the rest. A mine's `oreOutput` must match its nozzle.
 Turn on Read/Write for the imported model, because placed items build their collider from it.

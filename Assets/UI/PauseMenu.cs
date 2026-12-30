@@ -19,6 +19,9 @@ public class PauseMenu : MonoBehaviour
     VisualElement screen;
     VisualElement home;
     VisualElement settingsPage;
+    VisualElement songCard;
+    Label songTitle;
+    SongPopup songPopup;
     Label fpsLabel;
     SettingsPanel settings;
     bool settingsOpen;
@@ -33,6 +36,9 @@ public class PauseMenu : MonoBehaviour
         screen = root.Q("screen");
         home = root.Q("home");
         settingsPage = root.Q("settingsPage");
+        songCard = root.Q("song");
+        songTitle = root.Q<Label>("songTitle");
+        songPopup = new SongPopup(root.Q("songPopup"));
         fpsLabel = root.Q<Label>("fps");
         settings = new SettingsPanel(settingsPage, () => ShowSettings(false));
 
@@ -52,6 +58,9 @@ public class PauseMenu : MonoBehaviour
             if (settingsOpen) ShowSettings(false);
             else if (IsPaused || !CloseTopmost()) SetPaused(!IsPaused);
         }
+        if (IsPaused) UpdateSong();
+        // The pause menu has a card of its own, and an open screen may cover the corner.
+        songPopup.Refresh(!IsPaused && !gameScreens.IsAnyOpen);
         UpdateFps();
     }
 
@@ -67,6 +76,7 @@ public class PauseMenu : MonoBehaviour
         playerCamera.enabled = !paused;
         playerMovement.enabled = !paused;
         screen.Q<Label>("slotInfo").text = $"{PlayerData.SlotName}\n{PlayerData.Difficulty.Name}   {ItemText.Playtime(PlayerData.PlaySeconds)}";
+        UpdateSong();
         UIMotion.SetShown(screen, paused);
         ShowSettings(false);
     }
@@ -78,6 +88,13 @@ public class PauseMenu : MonoBehaviour
         UIMotion.SetShown(settingsPage, show);
         if (show) settings.Focus();
         else if (IsPaused) home.Q<Button>("resume").Focus();
+    }
+
+    /// The song can change, or be muted in the settings, while the game is paused.
+    void UpdateSong()
+    {
+        songTitle.text = GameAudio.SongTitle;
+        songCard.EnableInClassList("hidden", GameSettings.MusicVolume.Value == 0);
     }
 
     void UpdateFps()

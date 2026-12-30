@@ -27,9 +27,9 @@ MonoBehaviour:
   oreValue: 5
   secondsPerOre: 2
   oreOutput: {x: 0, y: 1.2, z: 2}
-  valueMultiplier: 1.5
+  valueMultiplier: 3
   useLimit: 1
   sellMultiplier: 1
   alwaysOwned: 0
   soldInShop: 1
-  shopPrice: 20000
+  shopPrice: 85000

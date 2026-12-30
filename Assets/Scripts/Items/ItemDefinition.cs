@@ -19,6 +19,8 @@ public enum ItemTag
     Upgrader,
     Processor,
     Decoration,
+    /// Moves the player, or changes how fast they are and how high they jump.
+    Mobility,
 }
 
 /// How an upgrader changes the value of ore that touches its beam.
@@ -45,6 +47,26 @@ public enum ConveyorKind
     CountGate,
     /// Pushes ore to the side by its value or its tag.
     SortingGate,
+}
+
+/// What a mobility item does with the player who steps on it. PlayerMovement does the work.
+public enum MobilityKind
+{
+    /// Throws the player straight up.
+    Spring,
+    /// Makes the player shoot forward over the floor.
+    Boost,
+    /// Throws the player forward in a high arc.
+    Slingshot,
+    /// Lifts the player as long as they are above it.
+    Updraft,
+    /// Takes the player to the next item of this kind.
+    Blink,
+    /// Infusers change the player for good. A later one of the same kind replaces it.
+    SpeedInfuser,
+    JumpInfuser,
+    /// Takes both changes away.
+    StillInfuser,
 }
 
 /// Everything the Inventory, Shop and Index know about one item.
@@ -102,6 +124,11 @@ public class ItemDefinition : ScriptableObject
     [Tooltip("Processors only: multiplies what an ore is worth when it is sold.")]
     [SerializeField, Min(0f)] double sellMultiplier = 1;
 
+    [Tooltip("Mobility items only: what it does with the player.")]
+    [SerializeField] MobilityKind mobilityKind;
+    [Tooltip("Mobility items only: metres up for Spring and Updraft, metres forward for Slingshot, metres per second for Boost, and a multiplier for infusers.")]
+    [SerializeField, Min(0f)] float mobilityPower = 1f;
+
     [Header("Shop")]
     [Tooltip("The player always has at least one: it is given for free if missing, and the last can't be sold. Keep this on for one mine and one processor, or a player can get stuck without income.")]
     [SerializeField] bool alwaysOwned;
@@ -136,6 +163,9 @@ public class ItemDefinition : ScriptableObject
     public double ValueMultiplier => valueMultiplier;
     public int UseLimit => useLimit;
     public double SellMultiplier => sellMultiplier;
+    /// Null for items that don't move the player.
+    public MobilityKind? MobilityKind => itemTag == ItemTag.Mobility ? mobilityKind : null;
+    public float MobilityPower => mobilityPower;
 
     /// Multiplier per unit: the ore value multiplier for each grid cell the item covers.
     /// Null for items that don't multiply the value of ore.

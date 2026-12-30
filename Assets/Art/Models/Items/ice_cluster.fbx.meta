@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_BeltTread
+    second: {fileID: 2100000, guid: 9305e1fe1a1579a4bb5035c3639485da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Glow_Frost
     second: {fileID: 2100000, guid: e81f962cf79f20245a7a2d8b06bd36f6, type: 2}
   - first:

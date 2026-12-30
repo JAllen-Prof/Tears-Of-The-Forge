@@ -77,10 +77,17 @@ public static class GameControls
     public static GameControl MoveBack { get; private set; }
     public static GameControl MoveLeft { get; private set; }
     public static GameControl MoveRight { get; private set; }
+    public static GameControl Jump { get; private set; }
+    public static GameControl Sprint { get; private set; }
     public static GameControl Look { get; private set; }
     public static GameControl Select { get; private set; }
+    /// Held to add single items to the selection, or take them out.
+    public static GameControl SelectMore { get; private set; }
     public static GameControl Rotate { get; private set; }
     public static GameControl Cancel { get; private set; }
+    /// Ctrl+Z and Ctrl+Y always work too, see FactoryControls.
+    public static GameControl Undo { get; private set; }
+    public static GameControl Redo { get; private set; }
     public static GameControl Inventory { get; private set; }
     public static GameControl Shop { get; private set; }
     public static GameControl Index { get; private set; }
@@ -112,15 +119,18 @@ public static class GameControls
             MoveBack = new GameControl("Move Back", move, "down"),
             MoveLeft = new GameControl("Move Left", move, "left"),
             MoveRight = new GameControl("Move Right", move, "right"),
-            new GameControl("Jump", player.FindAction("Jump", true)),
-            new GameControl("Sprint", player.FindAction("Sprint", true)),
+            Jump = new GameControl("Jump", player.FindAction("Jump", true)),
+            Sprint = new GameControl("Sprint", player.FindAction("Sprint", true)),
             Look = new GameControl("Look Around (Hold)", player.FindAction("LookHold", true)),
             Inventory = new GameControl("Inventory", player.FindAction("Inventory", true)),
             Shop = new GameControl("Shop", player.FindAction("Shop", true)),
             Index = new GameControl("Index", player.FindAction("Index", true)),
             Select = new GameControl("Place / Select", player.FindAction("Select", true)),
+            SelectMore = new GameControl("Add / Remove (Hold)", player.FindAction("SelectMore", true)),
             Rotate = new GameControl("Rotate Item", player.FindAction("Rotate", true)),
             Cancel = new GameControl("Cancel Placing", player.FindAction("CancelPlacement", true)),
+            Undo = new GameControl("Undo", player.FindAction("Undo", true)),
+            Redo = new GameControl("Redo", player.FindAction("Redo", true)),
             MenuMove = new GameControl("Item Menu: Move", player.FindAction("MenuMove", true)),
             MenuPickUp = new GameControl("Item Menu: Pick Up", player.FindAction("MenuPickUp", true)),
             MenuBuyMore = new GameControl("Item Menu: Buy More", player.FindAction("MenuBuyMore", true)),
@@ -246,11 +256,13 @@ public static class GameControls
 
     static bool IsMenuControl(GameControl control) =>
         control == MenuMove || control == MenuPickUp || control == MenuBuyMore || control == MenuSell
-        || control == MenuIndex;
+        || control == MenuIndex || control == MenuSwap;
 
-    /// Whether a normal control still does something while the menu beside a placed item is open.
+    /// Whether a normal control still does something while the menu beside a placed item is open. The player can walk then.
     static bool WorksInItemMenu(GameControl control, bool gamepad) => control == Cancel
-        || (!gamepad && (control == Look || control == Select || control == Inventory || control == Shop || control == Index));
+        || (!gamepad && (control == MoveForward || control == MoveBack || control == MoveLeft || control == MoveRight
+            || control == Jump || control == Sprint || control == Undo || control == Redo
+            || control == Look || control == Select || control == SelectMore || control == Inventory || control == Shop || control == Index));
 
     static void Save()
     {

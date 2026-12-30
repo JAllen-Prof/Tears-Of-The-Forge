@@ -17,8 +17,28 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Flame
+    second: {fileID: 2100000, guid: 8eb735c731ec68e40a628572cd8fdb63, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Glow_Ember
     second: {fileID: 2100000, guid: decf52e7b75d6704a82f51448e4f84c0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Lantern
+    second: {fileID: 2100000, guid: 13d35ac5c0357404ca306188b01e527b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Molten
+    second: {fileID: 2100000, guid: 215b40e06436230459e79b3e9a234d91, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_MoltenFall
+    second: {fileID: 2100000, guid: 154f00feb61583149bc0784466789bff, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

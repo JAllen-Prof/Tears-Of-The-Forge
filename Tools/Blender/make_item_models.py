@@ -43,7 +43,8 @@ def make(build, path):
         groups.setdefault(part.get("object", build.__name__), []).append(part)
     objects = [join(name, parts) for name, parts in groups.items()]
     if build in MINES:
-        check_symmetry(objects[0])
+        for obj in objects:
+            check_symmetry(obj)
     export(path)
 
 

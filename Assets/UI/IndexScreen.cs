@@ -20,13 +20,21 @@ public class IndexScreen
     ItemTag? tagFilter;
     ItemTier? tierFilter;
     ItemDefinition selected;
+    readonly VisualElement screen;
+    readonly Label textSize;
     string tierClass;
+    string sizeClass;
     // These two change while the screen is open.
     Label inInventory;
     Label onBaseplate;
 
     public IndexScreen(VisualElement root)
     {
+        screen = root;
+        VisualElement size = root.Q("textSize");
+        textSize = size.Q<Label>("value");
+        size.Q<Button>("previous").clicked += () => StepTextSize(-1);
+        size.Q<Button>("next").clicked += () => StepTextSize(1);
         inspect = root.Q("inspect");
         UIMotion.Flow(inspect.Q("inspectTier"));
         stats = root.Q<ScrollView>("stats");
@@ -53,6 +61,8 @@ public class IndexScreen
 
     public void Open()
     {
+        // It can also be changed in the settings.
+        ShowTextSize();
         // Keeps the item the Shop asked for, even if a filter hides it in the list.
         if (selected == null) Inspect(ItemCatalog.All[0]);
         Refresh();
@@ -80,6 +90,21 @@ public class IndexScreen
         inInventory.text = ItemText.Count(selected);
         onBaseplate.text = PlayerData.GetPlacedCount(selected).ToString();
         status.text = PlayerData.IsDiscovered(selected) ? "DISCOVERED" : "NOT BOUGHT YET";
+    }
+
+    void StepTextSize(int direction)
+    {
+        GameSetting setting = GameSettings.IndexTextSize;
+        GameSettings.Change(setting, setting.Value + direction);
+        ShowTextSize();
+    }
+
+    void ShowTextSize()
+    {
+        if (sizeClass != null) screen.RemoveFromClassList(sizeClass);
+        sizeClass = "index-text-" + GameSettings.IndexTextPercent;
+        screen.AddToClassList(sizeClass);
+        textSize.text = GameSettings.IndexTextPercent + "%";
     }
 
     static int Number(ItemDefinition item)

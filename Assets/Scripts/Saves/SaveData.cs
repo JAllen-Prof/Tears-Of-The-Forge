@@ -30,6 +30,10 @@ public class PlacedRecord
     public double? MinValue => minValue < 0 ? null : minValue == 0 ? 1000 : minValue;
 
     public Vector2Int Corner => new(x, z);
+
+    public PlacedRecord Copy() => (PlacedRecord)MemberwiseClone();
+
+    public void CopyFrom(PlacedRecord other) => JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(other), this);
 }
 
 [Serializable]
@@ -52,6 +56,9 @@ public class SaveData
 
     public double money = PlayerData.StartingMoney;
     public int baseplateLevel;
+    /// What the last infusers gave the player, as multipliers. 0 when there was none.
+    public float speedInfusion;
+    public float jumpInfusion;
     public List<ItemStack> inventory = new();
     public List<string> discovered = new();
     public List<PlacedRecord> placed = new();

@@ -9,7 +9,7 @@ public static class BeltMotion
     const float TurnDistance = 1f;
 
     /// How quickly the floor stops something that comes off a belt. Higher is shorter.
-    const float FloorGrip = 6f;
+    const float FloorGrip = 10f;
 
     /// The new velocity of something lying on a belt that moves in a direction.
     public static Vector3 OnBelt(Vector3 velocity, Vector3 direction, float beltSpeed, float deltaTime)

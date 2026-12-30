@@ -36,9 +36,14 @@ public static class PlayerData
     /// Money and items never run out. The save file then keeps only what stands on the baseplate.
     public static bool IsCreative => Difficulty.IsCreative;
     public static double PlaySeconds => data.playSeconds;
+    /// Whether this slot was never played. Imported saves have no play time, but do have a factory.
+    public static bool IsNewGame => data.playSeconds <= 0 && data.placed.Count == 0;
     /// Infinite in Creative.
     public static double Money => IsCreative ? double.PositiveInfinity : data.money;
     public static int BaseplateLevel => data.baseplateLevel;
+    /// Multipliers from infusers. They stay, also when the infuser is gone.
+    public static float SpeedFactor => data.speedInfusion > 0f ? data.speedInfusion : 1f;
+    public static float JumpFactor => data.jumpInfusion > 0f ? data.jumpInfusion : 1f;
     public static IReadOnlyList<PlacedRecord> Placed => data.placed;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -125,6 +130,16 @@ public static class PlayerData
         return true;
     }
 
+    /// Changes the player for good. Returns false if that is what they already have.
+    public static bool TryInfuse(float speedFactor, float jumpFactor)
+    {
+        if (Mathf.Approximately(speedFactor, SpeedFactor) && Mathf.Approximately(jumpFactor, JumpFactor)) return false;
+        data.speedInfusion = speedFactor;
+        data.jumpInfusion = jumpFactor;
+        Commit();
+        return true;
+    }
+
     /// What the shop charges in the current game mode. Always use this, both to show a price and to charge it.
     public static double GetPrice(ItemDefinition item) => Difficulty.GetPrice(item);
 
@@ -135,16 +150,25 @@ public static class PlayerData
     /// Factory checks that the space is free before calling this.
     public static PlacedRecord TryPlace(ItemDefinition item, Vector2Int corner, int rotation)
     {
-        if (!IsCreative)
-        {
-            ItemStack stack = FindStack(item.Id);
-            if (stack == null) return null;
-            if (--stack.count <= 0) data.inventory.Remove(stack);
-        }
+        if (!TakeFromInventory(item)) return null;
         var record = new PlacedRecord { id = item.Id, x = corner.x, z = corner.y, rotation = rotation };
         data.placed.Add(record);
         Commit();
         return record;
+    }
+
+    /// For undo: puts back a record that was taken away, from the inventory or by paying back what its sale earned.
+    /// Returns false and changes nothing if that is not possible.
+    public static bool TryRestorePlaced(PlacedRecord record, ItemDefinition item, bool wasSold)
+    {
+        if (wasSold)
+        {
+            if (!TakeMoney(GetSellPrice(item))) return false;
+        }
+        else if (!TakeFromInventory(item)) return false;
+        data.placed.Add(record);
+        Commit();
+        return true;
     }
 
     public static void MovePlaced(PlacedRecord record, Vector2Int corner, int rotation)
@@ -224,6 +248,15 @@ public static class PlayerData
     {
         if (!(amount >= 0) || !CanAfford(amount)) return false;
         if (!IsCreative) data.money -= amount;
+        return true;
+    }
+
+    static bool TakeFromInventory(ItemDefinition item)
+    {
+        if (IsCreative) return true;
+        ItemStack stack = FindStack(item.Id);
+        if (stack == null) return false;
+        if (--stack.count <= 0) data.inventory.Remove(stack);
         return true;
     }
 

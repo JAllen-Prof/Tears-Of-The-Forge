@@ -32,4 +32,4 @@ MonoBehaviour:
   sellMultiplier: 1
   alwaysOwned: 0
   soldInShop: 1
-  shopPrice: 200000000
+  shopPrice: 10000000000000

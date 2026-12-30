@@ -7,7 +7,7 @@ using UnityEngine;
 public class BaseplateUpgrades : MonoBehaviour
 {
     [Tooltip("PLACEHOLDER prices. The first entry is the upgrade from level 0 to level 1.")]
-    [SerializeField] double[] prices = { 20000, 2000000, 400000000, 20000000000 };
+    [SerializeField] double[] prices = { 100000, 90000000, 2200000000000, 35000000000000000 };
 
     Baseplate baseplate;
 

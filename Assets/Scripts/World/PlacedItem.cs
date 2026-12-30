@@ -19,6 +19,9 @@ public class PlacedItem : MonoBehaviour
     public float OreTimer { get; set; }
     public bool HasDroppedOre { get; set; }
 
+    // Used by MachineMotion.
+    public MachineMotion.Machine Machine { get; set; }
+
     // The parts of the model named wall_...: solid sides of a belt. Null when it has none.
     GameObject leftWall;
     GameObject rightWall;
@@ -39,8 +42,11 @@ public class PlacedItem : MonoBehaviour
 
     public static bool IsSideLip(string part) => part.StartsWith("side");
 
-    /// Parts that nothing collides with: light, and the lips that show which way a belt runs.
-    public static bool IsIntangible(string part) => IsSensor(part) || IsSideLip(part) || part.StartsWith("lip");
+    /// Parts that MachineMotion moves.
+    public static bool IsMoving(string part) => part.StartsWith("move_");
+
+    /// Parts that nothing collides with: light, moving parts, and the lips that show which way a belt runs.
+    public static bool IsIntangible(string part) => IsSensor(part) || IsSideLip(part) || IsMoving(part) || part.StartsWith("lip");
 
     public bool HasWalls => leftWall != null || rightWall != null;
 
@@ -137,7 +143,12 @@ public class PlacedItem : MonoBehaviour
     }
 
     /// A short, heavy drop onto the plate. When many land together, only one should make the sound.
-    public void PlayDrop(bool withSound = true) => StartCoroutine(Drop(withSound));
+    public void PlayDrop(bool withSound = true)
+    {
+        // An earlier drop would take it back to where it was.
+        StopAllCoroutines();
+        StartCoroutine(Drop(withSound));
+    }
 
     IEnumerator Drop(bool withSound)
     {
@@ -148,6 +159,7 @@ public class PlacedItem : MonoBehaviour
             yield return null;
         }
         transform.position = rest;
+        GetComponentInParent<MachineMotion>().Land(this);
         if (withSound) GameAudio.Play(Sound.Place);
     }
 }

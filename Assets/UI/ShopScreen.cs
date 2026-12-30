@@ -58,13 +58,19 @@ public class ShopScreen
         {
             if (!item.SoldInShop) continue;
             var card = new ItemCard(item, Select, details.Action.Focus, BuySelected);
-            card.SetBadge(ItemText.Money(PlayerData.GetPrice(item)));
             UIMotion.ScrollToOnNavigate(grid, card);
             cards.Add(card);
             container.Add(card);
         }
         Filters = new ItemFilters(popout, root.Q<Button>("filters"), cards.Select(c => c.Item).ToList(),
             new[] { ItemSort.Tier, ItemSort.Name, ItemSort.Price, ItemSort.Mpu }, ApplyFilters, root.Q("tabs"));
+        ShowPrices();
+    }
+
+    /// Call again when the settings write numbers in another way.
+    public void ShowPrices()
+    {
+        foreach (ItemCard card in cards) card.SetBadge(ItemText.Money(PlayerData.GetPrice(card.Item)));
     }
 
     public void Open()

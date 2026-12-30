@@ -1,4 +1,4 @@
-"""Plays through the shop on paper and prints when each item is bought and when $1T is reached.
+"""Plays through the shop on paper and prints when each item is bought and when $1Qn is reached.
 Run after changing prices or stats: py Tools/Economy/simulate.py [easy|medium|hard]
 
 The pretend player always saves for the purchase that pays off soonest, needs ACTION seconds to buy and place
@@ -11,13 +11,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GOAL = 1e12
+GOAL = 1e18
 START = 1000
 ACTION = 12         # Seconds to buy, place and connect one thing.
 MINES_PER_TYPE = 8  # More than this is a hassle to connect.
 MODES = {"easy": 1, "medium": 1.25, "hard": 1.5}
-PLATES = [20000, 2e+06, 4e+08, 2e+10]  # Same as BaseplateUpgrades in the Forge scene.
-TAGS = ["Conveyor", "Mine", "Upgrader", "Processor", "Decoration"]
+PLATES = [100000, 9e+07, 2.2e+12, 3.5e+16]  # Same as BaseplateUpgrades in the Forge scene.
+TAGS = ["Conveyor", "Mine", "Upgrader", "Processor", "Decoration", "Mobility"]
 MULTIPLIER, ADDITIVE, STEPPED = range(3)  # UpgradeKind in ItemDefinition.cs.
 
 
@@ -86,4 +86,4 @@ if __name__ == "__main__":
     table = json.loads(Path(args.pop()).read_text()) if args and args[-1].endswith(".json") else load()
     for mode in args or MODES:
         end, _, owned = play(table, MODES[mode], report=mode == "easy" or bool(args))
-        print(f"{mode}: $1T after {end / 3600:.2f} h, {sum(owned.values())} machines")
+        print(f"{mode}: $1Qn after {end / 60:.1f} min, {sum(owned.values())} machines")

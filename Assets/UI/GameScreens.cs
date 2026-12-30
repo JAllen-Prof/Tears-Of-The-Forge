@@ -42,7 +42,7 @@ public class GameScreens : MonoBehaviour
     /// FactoryControls handles it. The Inventory's PLACE button is off while nothing listens.
     public event Action<ItemDefinition> PlaceRequested;
 
-    /// Set while the placed-item menu is open: the player and camera stop, and the d-pad
+    /// Set while the placed-item menu is open: the camera stops, only the movement keys still walk, and the d-pad
     /// moves through the menu instead of opening screens.
     public bool HoldInput
     {
@@ -83,6 +83,7 @@ public class GameScreens : MonoBehaviour
         indexAction.Enable();
         PlayerData.Changed += Refresh;
         GameControls.Changed += ShowKeys;
+        GameSettings.Changed += OnSettingsChanged;
         Refresh();
         ShowKeys();
     }
@@ -95,12 +96,19 @@ public class GameScreens : MonoBehaviour
         SetLettersNavigate(true);
         PlayerData.Changed -= Refresh;
         GameControls.Changed -= ShowKeys;
+        GameSettings.Changed -= OnSettingsChanged;
+    }
+
+    void OnSettingsChanged()
+    {
+        shop.ShowPrices();
+        Refresh();
     }
 
     void Update()
     {
-        // Letters typed into a search field must not open screens or walk.
-        bool nowTyping = IsAnyOpen && root.focusController.focusedElement is TextField or IntegerField;
+        // Letters typed into a field, also one of a placed item, must not open screens or walk.
+        bool nowTyping = root.focusController.focusedElement is TextField or IntegerField;
         if (nowTyping != typing)
         {
             typing = nowTyping;
@@ -212,9 +220,11 @@ public class GameScreens : MonoBehaviour
     void UpdateInput()
     {
         bool beside = IsAnyOpen && !IsOpen(Screen.Index) && !holdInput && !typing;
-        bool walk = beside && GameSettings.MenuKeys.Value == 1;
+        // The menu of a placed item is small, so the player can walk on while it is open.
+        bool besideItemMenu = holdInput && !IsAnyOpen && !typing;
+        bool walk = (beside || besideItemMenu) && GameSettings.MenuKeys.Value == 1;
         InputMode mode = beside ? InputMode.BesideMenu : IsAnyOpen || holdInput ? InputMode.Off : InputMode.On;
-        playerMovement.InputMode = beside && !walk ? InputMode.Off : mode;
+        playerMovement.InputMode = walk ? InputMode.BesideMenu : beside ? InputMode.Off : mode;
         playerCamera.InputMode = mode;
         SetLettersNavigate(!walk);
     }
