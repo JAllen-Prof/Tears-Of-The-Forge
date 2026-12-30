@@ -3,6 +3,8 @@
 A factory builder set on the workshop floor of a giant. You play a small automaton, mine ore, carry it on belts, raise its value with
 machines and sell it, until your first few blocks have grown into towering monoliths.
 
+This project is made with an AI assistant, this project will never be sold for monetary gain and is simply used as a learning device and for fun, all music, concepts and balancing are done by a human and everything is tested.
+
 ![The main menu, with the burning forge behind it](Docs/Screenshots/main-menu.jpg)
 
 Made with Unity 6 and the Universal Render Pipeline. The game is in development, and its numbers are still being balanced.
@@ -20,8 +22,6 @@ Made with Unity 6 and the Universal Render Pipeline. The game is in development,
 - Works with mouse and keyboard, with gamepad support for almost everything, and the controls can be changed in the settings.
 
 | The forge | The shop |
-|---|---|
-| ![The forge by day, with a factory on the baseplate](Docs/Screenshots/forge.jpg) | ![The Mobility tab of the shop](Docs/Screenshots/shop.jpg) |
 
 ## How to play
 
